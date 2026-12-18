@@ -1,40 +1,38 @@
-import { Bell, CalendarDays, Search } from "lucide-react";
+"use client";
 
-import { AppLogo } from "@/components/shared/app-logo";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowUpRight, CalendarDays, ChevronRight } from "lucide-react";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
-export function AdminShellHeader() {
+export function AdminShellHeader({ dateLabel }: { dateLabel: string }) {
+  const pathname = usePathname();
+  const section = pathname.split("/")[2];
+  const titles: Record<string, string> = {
+    packages: "Packages",
+    bookings: "Bookings",
+    hotels: "Hotels",
+    vehicles: "Vehicles",
+  };
+  const title = titles[section] ?? "Dashboard";
   return (
-    <header className="sticky top-0 z-20 border-b border-border/60 bg-background/90 backdrop-blur">
-      <div className="flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <SidebarTrigger />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary">
-              Admin panel
-            </p>
-            <AppLogo href="/" imageClassName="h-9 w-auto" className="mt-1 inline-flex items-center" />
-          </div>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative min-w-60">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              className="pl-9"
-              placeholder="Search packages, hotels, bookings..."
-            />
-          </div>
-          <Button variant="outline" className="justify-start gap-2">
-            <CalendarDays className="size-4" />
-            12 Jun 2026
-          </Button>
-          <Button variant="outline" size="icon">
-            <Bell className="size-4" />
-            <span className="sr-only">Open notifications</span>
-          </Button>
-        </div>
+    <header className="admin-header">
+      <div className="admin-header-left">
+        <SidebarTrigger />
+        <nav className="admin-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/admin">Workspace</Link>
+          <ChevronRight size={12} />
+          <span aria-current="page">{title}</span>
+        </nav>
+      </div>
+      <div className="admin-header-actions">
+        <span className="admin-date">
+          <CalendarDays size={14} />
+          {dateLabel}
+        </span>
+        <Link href="/">
+          View website <ArrowUpRight size={15} />
+        </Link>
       </div>
     </header>
   );

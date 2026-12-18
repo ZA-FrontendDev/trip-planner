@@ -33,9 +33,9 @@ export default async function PreviewPage({ searchParams }: PreviewPageProps) {
   };
 
   return (
-    <main className="pb-8 pt-18">
+    <main id="top" className="travel-site">
       <Navbar />
-      <section className="section-shell pt-8">
+      <section className="section-shell travel-itinerary">
         <BookingItineraryClient previewRequest={previewRequest} />
       </section>
       <Footer />

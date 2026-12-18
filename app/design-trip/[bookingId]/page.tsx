@@ -12,9 +12,9 @@ export default async function BookingPage({ params }: BookingPageProps) {
   const { bookingId } = await params;
 
   return (
-    <main className="pb-8 pt-18">
+    <main id="top" className="travel-site">
       <Navbar />
-      <section className="section-shell pt-8">
+      <section className="section-shell travel-itinerary">
         <BookingItineraryClient bookingId={bookingId} />
       </section>
       <Footer />

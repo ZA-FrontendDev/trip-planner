@@ -2,18 +2,19 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LockKeyhole, ShieldCheck, User2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, User2 } from "lucide-react";
 
 export function AdminLoginForm({ initialError }: { initialError?: string }) {
   const router = useRouter();
   const [username, setUsername] = useState("admin");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   return (
     <form
-      className="space-y-6"
+      className="admin-login-form space-y-6"
       onSubmit={async (event) => {
         event.preventDefault();
         setError(null);
@@ -23,12 +24,15 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
           const response = await fetch("/api/admin/login", {
             method: "POST",
             headers: {
-              "Content-Type": "application/json"
+              "Content-Type": "application/json",
             },
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ username, password }),
           });
 
-          const result = (await response.json()) as { success: boolean; error?: string };
+          const result = (await response.json()) as {
+            success: boolean;
+            error?: string;
+          };
 
           if (!response.ok || !result.success) {
             setError(result.error ?? "Login failed.");
@@ -46,7 +50,9 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
     >
       <div className="grid gap-5">
         <label className="space-y-2">
-          <span className="text-sm font-semibold text-slate-900">Admin username</span>
+          <span className="text-sm font-semibold text-slate-900">
+            Admin username
+          </span>
           <div className="relative">
             <User2 className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
@@ -54,6 +60,9 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
               value={username}
               onChange={(event) => setUsername(event.target.value)}
               placeholder="Enter username"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
               required
             />
           </div>
@@ -65,29 +74,42 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
             <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
             <input
               className="h-13 w-full rounded-[20px] border border-slate-200 bg-white/90 pl-11 pr-4 text-sm text-slate-900 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] outline-none transition focus:border-primary"
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter password"
+              autoComplete="current-password"
               required
             />
+            <button
+              type="button"
+              className="admin-password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+            >
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
           </div>
         </label>
       </div>
 
       {error ? (
-        <div className="rounded-[20px] border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
           {error}
         </div>
       ) : null}
 
       <button
         type="submit"
-        className="inline-flex w-full items-center justify-center gap-2 rounded-[20px] bg-primary px-5 py-3.5 text-sm font-semibold text-white shadow-lg shadow-primary/25 transition hover:bg-primary/90 disabled:opacity-60"
+        className="admin-login-submit"
         disabled={isSubmitting}
       >
-        <ShieldCheck className="size-4" />
-        {isSubmitting ? "Signing in..." : "Open Admin Dashboard"}
+        {isSubmitting ? "Signing in..." : "Sign in to your workspace"}
+        <ArrowRight className="size-4" />
       </button>
     </form>
   );

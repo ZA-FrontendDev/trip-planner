@@ -774,7 +774,10 @@ export const seedDemoData = mutation({
 
     if (existingAdmin) {
       await ctx.db.patch(existingAdmin._id, {
-        ...adminDefinition,
+        // Preserve account changes, especially an operator-reset password.
+        username: existingAdmin.username ?? adminDefinition.username,
+        passwordHash: existingAdmin.passwordHash ?? adminDefinition.passwordHash,
+        isActive: existingAdmin.isActive ?? adminDefinition.isActive,
         createdAt: existingAdmin.createdAt ?? adminDefinition.createdAt,
       });
     } else {

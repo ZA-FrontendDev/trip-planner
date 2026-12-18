@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Sora, Geist } from "next/font/google";
 
 import "./globals.css";
+import "./travel.css";
+import "./admin.css";
 import { cn } from "@/lib/utils";
 import { ConvexClientProvider } from "./convex-client-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -19,8 +21,8 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Pakistan Trip Planner",
-  description: "AI-assisted trip planning platform for curated northern Pakistan travel packages."
+  title: "PakTrips | Your next northern adventure",
+  description: "Discover northern Pakistan your way. Explore mountain escapes, personalize your hotels and transport, and preview your journey with PakTrips."
 };
 
 export default function RootLayout({

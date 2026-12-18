@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "convex/react";
+import { ArrowUpRight, CheckCircle2 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 
@@ -40,16 +41,16 @@ export function ContactForm() {
 
   if (status === "submitted") {
     return (
-      <div className="rounded-[20px] border border-slate-200 bg-white p-10 shadow-[0_4px_24px_rgba(0,0,0,0.05)]">
+      <div className="travel-contact-form travel-form-feedback" role="status">
         <div className="mx-auto flex h-18 w-18 items-center justify-center rounded-full bg-emerald-50 text-2xl text-primary">
-          ✓
+          <CheckCircle2 size={32} />
         </div>
         <h3 className="display-font mt-5 text-center text-[22px] font-bold text-slate-900">
-          Message sent! 🎉
+          Your next chapter is on its way.
         </h3>
         <p className="mx-auto mt-3 max-w-md text-center text-sm leading-7 text-slate-500">
-          Thank you for reaching out. Our team will get back to you within 2
-          hours during business hours.
+          Thanks for saying hello. Your message is with our team, and we will
+          get back to you about your trip.
         </p>
       </div>
     );
@@ -57,7 +58,7 @@ export function ContactForm() {
 
   return (
     <form
-      className="rounded-[20px] border border-slate-200 bg-white p-10 shadow-[0_4px_24px_rgba(0,0,0,0.05)]"
+      className="travel-contact-form"
       onSubmit={async (event) => {
         event.preventDefault();
         setStatus("submitting");
@@ -83,10 +84,10 @@ export function ContactForm() {
       }}
     >
       <h2 className="display-font text-[22px] font-bold text-slate-900">
-        Send us a message
+        Tell us what you&apos;re dreaming of.
       </h2>
       <p className="mt-2 text-sm text-slate-500">
-        Fill out the form and our team will get back to you within 2 hours.
+        A few details now. A whole adventure ahead.
       </p>
 
       <div className="mt-8">
@@ -98,6 +99,7 @@ export function ContactForm() {
             <button
               key={item}
               type="button"
+              aria-pressed={subject === item}
               onClick={() => setSubject(item)}
               className={`rounded-lg border px-3 py-2.5 text-xs font-semibold transition ${
                 subject === item
@@ -159,6 +161,7 @@ export function ContactForm() {
           <input
             className="input-base bg-slate-50 focus:bg-white"
             placeholder="+92 300 0000000"
+            type="tel"
             value={form.phone}
             onChange={(event) =>
               setForm((current) => ({ ...current, phone: event.target.value }))
@@ -202,18 +205,19 @@ export function ContactForm() {
 
       <button
         type="submit"
-        className="display-font mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-4 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#085041]"
+        className="travel-button"
         disabled={status === "submitting"}
       >
-        {status === "submitting" ? "Sending..." : "Send Message"}
+        {status === "submitting"
+          ? "Sending your message..."
+          : "Let’s start a conversation"}
+        <ArrowUpRight size={17} />
       </button>
       <p className="mt-4 text-center text-xs text-slate-500">
-        By submitting, you agree to our{" "}
-        <span className="text-primary">Privacy Policy</span>. We never share
-        your data.
+        Your contact details help our team respond to your enquiry.
       </p>
       {status === "error" ? (
-        <p className="mt-3 text-center text-sm text-rose-600">
+        <p role="alert" className="mt-3 text-center text-sm text-rose-600">
           Unable to send your message right now.
         </p>
       ) : null}

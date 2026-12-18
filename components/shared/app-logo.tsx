@@ -20,7 +20,7 @@ export function AppLogo({
   imageClassName,
   priority = false,
   width = 160,
-  height = 44
+  height = 44,
 }: AppLogoProps) {
   const logo = (
     <>
@@ -30,15 +30,10 @@ export function AppLogo({
         width={width}
         height={height}
         priority={priority}
-        className={cn("h-auto w-auto object-contain dark:hidden", imageClassName)}
-      />
-      <Image
-        src="/images/white-logo.png"
-        alt={alt}
-        width={width}
-        height={height}
-        priority={priority}
-        className={cn("hidden h-auto w-auto object-contain dark:block", imageClassName)}
+        className={cn(
+          "h-auto w-auto object-contain dark:hidden",
+          imageClassName,
+        )}
       />
     </>
   );

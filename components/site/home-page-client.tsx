@@ -2,393 +2,484 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useState } from "react";
 import { useQuery } from "convex/react";
-
+import {
+  ArrowDown,
+  ArrowRight,
+  ArrowUpRight,
+  CalendarDays,
+  Check,
+  Compass,
+  MapPin,
+  Mountain,
+  Route,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { BootstrapData } from "@/components/shared/bootstrap-data";
+import { Reveal } from "@/components/site/reveal";
+import { DEPARTURE_CITIES, DESTINATIONS } from "@/lib/trip-options";
+import { travelImages } from "@/lib/travel-images";
 
-const destinationShowcase = [
-  { name: "Hunza", count: "8 packages", tone: "from-[#1B4F72] to-[#85C1E9]" },
-  { name: "Skardu", count: "6 packages", tone: "from-[#2C3E50] to-[#BDC3C7]" },
-  { name: "Deosai", count: "5 packages", tone: "from-[#0B3D36] to-[#1abc9c]" },
-  { name: "Astore", count: "4 packages", tone: "from-[#14532d] to-[#6ee7b7]" },
+const destinations = [
+  {
+    name: "Hunza",
+    description: "A little closer to the sky.",
+    image: travelImages.valley,
+    tag: "Valleys & culture",
+  },
+  {
+    name: "Skardu",
+    description: "Take the scenic way.",
+    image: travelImages.lake,
+    tag: "Lakes & landscapes",
+  },
+  {
+    name: "Astore",
+    description: "Find your quieter place.",
+    image: travelImages.adventure,
+    tag: "Trails & mountain air",
+  },
 ];
+const promises = [
+  { icon: Mountain, text: "Extraordinary places" },
+  { icon: SlidersHorizontal, text: "Made around you" },
+  { icon: Route, text: "Thoughtfully planned" },
+  { icon: Compass, text: "Room for adventure" },
+];
+const steps = [
+  {
+    icon: Compass,
+    title: "Follow your curiosity",
+    text: "Pick your destination, travel dates, and the people coming along.",
+  },
+  {
+    icon: SlidersHorizontal,
+    title: "Make it your kind of trip",
+    text: "Explore your itinerary. Choose the stays and ride that fit your style.",
+  },
+  {
+    icon: Mountain,
+    title: "Look forward to the North",
+    text: "Send your booking request and let the next chapter begin.",
+  },
+];
+
+function plannerLink(pkg: {
+  destination: string;
+  departureCity: string;
+  durationDays: number;
+  travelClass: string;
+}) {
+  return `/design-trip?${new URLSearchParams({ destination: pkg.destination, departureCity: pkg.departureCity, duration: String(pkg.durationDays), travelClass: pkg.travelClass }).toString()}`;
+}
 
 export function HomePageClient() {
   const homeData = useQuery(api.site.getHomeData);
-  const featuredPackages = homeData?.featuredPackages ?? [];
+  const [activeDestination, setActiveDestination] = useState("All journeys");
+  const packages = homeData?.featuredPackages ?? [];
+  const filteredPackages =
+    activeDestination === "All journeys"
+      ? packages
+      : packages.filter((pkg) => pkg.destination === activeDestination);
 
   return (
     <>
-      <section className="relative flex min-h-screen items-center overflow-hidden bg-[linear-gradient(135deg,#0a2e2b_0%,#0D7C6E_50%,#1a4a3a_100%)] pt-18">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.18),transparent_24%),radial-gradient(circle_at_bottom_right,rgba(245,158,11,0.15),transparent_18%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-[55%] bg-[linear-gradient(180deg,transparent_0%,rgba(255,255,255,0.05)_45%,rgba(255,255,255,0.1)_100%)]" />
-
-        <div className="relative mx-auto grid w-full max-w-30012 px-[5%] py-20 lg:grid-cols-2 lg:items-center lg:gap-20">
-          <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-4 py-2 text-[12px] font-semibold uppercase tracking-[1px] text-amber-400">
-              Pakistan&apos;s Northern Wonders
-            </div>
-            <h1 className="display-font max-w-xl text-[clamp(36px,5vw,64px)] font-bold leading-[1.08] tracking-[-1.5px] text-white">
-              Discover the{" "}
-              <span className="text-amber-400">Roof of the World</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-[17px] leading-8 text-white/70">
-              Curated, all-inclusive trips to Hunza, Skardu, Naran, Astore and
-              beyond — from Islamabad to the highest mountain ranges on earth.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link
-                href="/design-trip"
-                className="display-font inline-flex items-center gap-2 rounded-[10px] bg-amber-500 px-7 py-3.5 text-[15px] font-bold text-slate-950 transition hover:-translate-y-0.5 hover:bg-[#E08B06]"
-              >
-                Design My Trip →
-              </Link>
-              <Link
-                href="/about"
-                className="rounded-[10px] border border-white/30 px-7 py-3.5 text-[15px] font-medium text-white transition hover:bg-white/10"
-              >
-                View Packages
-              </Link>
-            </div>
-
-            <div className="mt-12 flex flex-wrap gap-8">
-              <HeroStat number="2,400+" label="Trips Completed" />
-              <HeroStat number="38" label="Destinations" />
-              <HeroStat number="4.9★" label="Average Rating" />
-            </div>
+      <section className="travel-hero" aria-labelledby="hero-title">
+        <Image
+          src={travelImages.hero}
+          alt="Sunlight falling across a dramatic mountain range"
+          fill
+          priority
+          sizes="100vw"
+          className="travel-hero-image"
+          quality={90}
+        />
+        <div className="travel-hero-shade" />
+        <div className="travel-container travel-hero-content">
+          <div className="travel-eyebrow light hero-enter">
+            <span className="travel-live-dot" /> A different kind of getaway
           </div>
-
-          <div className="rounded-2xl bg-white p-7 shadow-[0_24px_48px_rgba(0,0,0,0.2)]">
-            <p className="display-font mb-5 text-lg font-semibold text-slate-800">
-              Plan Your Journey
-            </p>
-            <div className="grid gap-4 md:grid-cols-2">
-              <SearchField label="From">
-                <select className="select-base">
-                  <option>Islamabad</option>
-                  <option>Lahore</option>
-                  <option>Karachi</option>
-                  <option>Peshawar</option>
-                </select>
-              </SearchField>
-              <SearchField label="Destination">
-                <select className="select-base">
-                  <option>Hunza Valley</option>
-                  <option>Skardu</option>
-                  <option>Naran</option>
-                  <option>Astore</option>
-                  <option>Deosai</option>
-                </select>
-              </SearchField>
-              <SearchField label="Departure Date">
-                <input
-                  className="date-base"
-                  type="date"
-                  defaultValue="2026-06-15"
-                />
-              </SearchField>
-              <SearchField label="Persons">
-                <select className="select-base">
-                  <option>2 Adults</option>
-                  <option>3 Adults</option>
-                  <option>4 Adults</option>
-                  <option>5+ Adults</option>
-                </select>
-              </SearchField>
-              <SearchField label="Duration" full>
-                <select className="select-base">
-                  <option>5 Days / 4 Nights</option>
-                  <option>7 Days / 6 Nights</option>
-                  <option>10 Days / 9 Nights</option>
-                  <option>14 Days / 13 Nights</option>
-                </select>
-              </SearchField>
-            </div>
-            <Link
-              href="/design-trip"
-              className="display-font mt-4 flex w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-4 py-3.5 text-[15px] font-bold text-white transition hover:-translate-y-0.5 hover:bg-[#085041]"
-            >
-              Search Available Packages
+          <h1 id="hero-title" className="hero-enter hero-delay-1">
+            Less ordinary.
+            <br />
+            More <em>extraordinary.</em>
+          </h1>
+          <p className="travel-hero-description hero-enter hero-delay-2">
+            Trade the everyday for mountain mornings.
+            <br className="hidden sm:block" /> Discover northern Pakistan, your
+            way.
+          </p>
+          <div className="travel-hero-actions hero-enter hero-delay-3">
+            <Link className="travel-button orange" href="/design-trip">
+              Create my adventure <ArrowUpRight size={18} />
             </Link>
+            <a className="travel-text-link light" href="#destinations">
+              Find your inspiration <ArrowRight size={17} />
+            </a>
           </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-300 px-[5%] pt-24">
-        <BootstrapData />
-        <div className="mb-14 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-primary">
-              Popular Packages
-            </p>
-            <h2 className="display-font text-[clamp(28px,4vw,42px)] font-bold tracking-[-0.8px] text-slate-800">
-              Handpicked Journeys
-            </h2>
-            <p className="mt-4 max-w-130 text-base leading-7 text-slate-500">
-              Every package is curated by our local experts with hotels,
-              transport and daily itineraries included.
-            </p>
-          </div>
-          <Link
-            href="/design-trip"
-            className="text-sm font-semibold text-primary"
-          >
-            View all packages →
-          </Link>
-        </div>
-
-        <div className="grid gap-7 lg:grid-cols-3">
-          {featuredPackages.length ? (
-            featuredPackages
-              .slice(0, 3)
-              .map((tripPackage: any, index: number) => (
-                <article
-                  key={tripPackage._id}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-1.5 hover:shadow-[0_20px_48px_rgba(13,124,110,0.12)]"
-                >
-                  <div className="relative h-50 overflow-hidden">
-                    <Image
-                      src={tripPackage.coverImage}
-                      alt={tripPackage.title}
-                      fill
-                      className="object-cover transition duration-500 hover:scale-105"
-                      unoptimized
-                    />
-                    <div className="absolute inset-0 bg-linear-to-t from-slate-950/70 to-transparent" />
-                    <div className="absolute left-3.5 top-3.5 rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950">
-                      {index === 0
-                        ? "BESTSELLER"
-                        : index === 1
-                          ? "POPULAR"
-                          : "PREMIUM"}
-                    </div>
-                    <div className="absolute bottom-3.5 left-3.5 text-[13px] font-medium text-white">
-                      📅 {tripPackage.durationDays} Days ·{" "}
-                      {Math.max(tripPackage.durationDays - 1, 1)} Nights
-                    </div>
-                  </div>
-
-                  <div className="p-5">
-                    <h3 className="display-font text-base font-semibold text-slate-900">
-                      {tripPackage.title}
-                    </h3>
-                    <p className="mt-2 text-[13px] text-slate-500">
-                      📍 {tripPackage.departureCity} → {tripPackage.destination}
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">
-                        {tripPackage.travelClass}
-                      </span>
-                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">
-                        {tripPackage.maxPersons} persons max
-                      </span>
-                    </div>
-                    <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-4">
-                      <div>
-                        <p className="text-[11px] text-slate-500">Per person</p>
-                        <p className="display-font text-xl font-bold text-primary">
-                          PKR {tripPackage.basePrice.toLocaleString("en-PK")}{" "}
-                          <span className="text-xs font-normal text-slate-400">
-                            / person
-                          </span>
-                        </p>
-                      </div>
-                      <Link
-                        href={`/design-trip?package=${tripPackage.slug}`}
-                        className="rounded-lg bg-emerald-50 px-4 py-2 text-[13px] font-semibold text-emerald-900 transition hover:bg-primary hover:text-white"
-                      >
-                        Book Now
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))
-          ) : (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">
-              Loading package catalog...
+          <div className="travel-hero-bottom hero-enter hero-delay-3">
+            <a href="#destinations" className="travel-scroll-link">
+              <span>
+                <ArrowDown size={17} />
+              </span>{" "}
+              A little scroll. A world to discover.
+            </a>
+            <div className="travel-coordinate">
+              <Mountain size={18} />
+              <span>
+                THE NORTH IS CALLING
+                <br />
+                <small>Pakistan · Karakoram · Himalayas</small>
+              </span>
             </div>
-          )}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-300 px-[5%] py-24">
-        <div className="rounded-3xl bg-slate-100 px-8 py-16 md:px-16">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-primary">
-            Why PakTrips
-          </p>
-          <h2 className="display-font text-[clamp(28px,4vw,42px)] font-bold tracking-[-0.8px] text-slate-800">
-            Travel with confidence
-          </h2>
-          <div className="mt-14 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
-            {[
-              [
-                "100% Safe & Verified",
-                "All hotels and operators are personally verified by our team for quality and safety standards.",
-              ],
-              [
-                "24/7 Support",
-                "Our local guides and support team are available around the clock throughout your journey.",
-              ],
-              [
-                "Best Price Guarantee",
-                "We match any lower price you find. Transparent pricing — no hidden fees, ever.",
-              ],
-              [
-                "Flexible Bookings",
-                "Change hotels, vehicles, or room types anytime before departure at no extra charge.",
-              ],
-            ].map(([title, desc]) => (
-              <div key={title} className="text-center">
-                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-[14px] bg-emerald-50 text-xl text-primary">
-                  ✦
-                </div>
-                <p className="display-font text-[15px] font-semibold text-slate-900">
-                  {title}
-                </p>
-                <p className="mt-2 text-[13px] leading-6 text-slate-500">
-                  {desc}
-                </p>
-              </div>
-            ))}
           </div>
         </div>
+        <div className="travel-hero-side-label" aria-hidden="true">
+          GO FURTHER. FEEL MORE.
+        </div>
       </section>
 
-      <section className="mx-auto max-w-300 px-[5%] pb-12">
-        <div className="mb-10">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-primary">
-            Popular Destinations
+      <div className="travel-container travel-search-wrap">
+        <form className="travel-search" action="/design-trip">
+          <label>
+            <span>
+              <MapPin size={15} /> Where to?
+            </span>
+            <select name="destination" defaultValue="Hunza">
+              {DESTINATIONS.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>
+              <Route size={15} /> Starting from
+            </span>
+            <select name="departureCity" defaultValue="Islamabad">
+              {DEPARTURE_CITIES.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>
+              <CalendarDays size={15} /> Your pace
+            </span>
+            <select name="duration" defaultValue="7">
+              <option value="5">A short escape · 5 days</option>
+              <option value="7">Time to explore · 7 days</option>
+              <option value="10">The long way · 10 days</option>
+            </select>
+          </label>
+          <button className="travel-button" type="submit">
+            <Search size={18} /> Let&apos;s explore
+          </button>
+        </form>
+      </div>
+
+      <section id="destinations" className="travel-section travel-container">
+        <Reveal className="travel-section-heading">
+          <div>
+            <p className="travel-eyebrow">Somewhere worth going</p>
+            <h2>
+              Big landscapes.
+              <br />
+              <span>Even bigger feelings.</span>
+            </h2>
+          </div>
+          <p>
+            Turquoise lakes. Endless valleys. Roads that become stories. Find
+            the place that feels like you.
           </p>
-          <h2 className="display-font text-[clamp(28px,4vw,42px)] font-bold tracking-[-0.8px] text-slate-800">
-            Where the routes open up
-          </h2>
+        </Reveal>
+        <div className="travel-destination-grid">
+          {destinations.map((place, index) => (
+            <Reveal key={place.name} delay={index * 100}>
+              <Link
+                href={`/design-trip?destination=${place.name}`}
+                className="travel-destination-card"
+              >
+                <Image
+                  src={place.image}
+                  alt={`Landscape inspiration for a ${place.name} escape`}
+                  fill
+                  sizes="(max-width: 700px) 100vw, 33vw"
+                />
+                <div className="travel-photo-shade" />
+                <span className="travel-destination-tag">{place.tag}</span>
+                <div className="travel-destination-copy">
+                  <div>
+                    <h3>
+                      {place.name}
+                      <span>.</span>
+                    </h3>
+                    <p>{place.description}</p>
+                  </div>
+                  <span className="travel-circle-arrow">
+                    <ArrowUpRight size={23} />
+                  </span>
+                </div>
+              </Link>
+            </Reveal>
+          ))}
         </div>
-        <div className="grid gap-4 md:grid-cols-4">
-          {destinationShowcase.map((item, index) => (
-            <div
-              key={item.name}
-              className={`group relative overflow-hidden rounded-[14px] ${
-                index === 0 ? "md:col-span-2 md:h-65" : "h-55"
-              }`}
-            >
-              <div
-                className={`h-full w-full bg-linear-to-br ${item.tone} transition duration-300 group-hover:scale-105`}
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-slate-950/75 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5">
-                <p className="display-font text-lg font-bold text-white">
-                  {item.name}
-                </p>
-                <p className="mt-1 text-xs text-white/70">{item.count}</p>
-              </div>
+      </section>
+
+      <section className="travel-promise-strip">
+        <div className="travel-container">
+          {promises.map(({ icon: Icon, text }) => (
+            <div key={text}>
+              <Icon size={22} strokeWidth={1.5} />
+              <span>{text}</span>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="bg-slate-950 px-[5%] py-24 text-white">
-        <div className="mx-auto max-w-300">
-          <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-amber-400">
-            Traveler Reviews
-          </p>
-          <h2 className="display-font text-[clamp(28px,4vw,42px)] font-bold tracking-[-0.8px]">
-            What our travelers say
-          </h2>
-          <div className="mt-14 grid gap-6 lg:grid-cols-3">
-            {[
-              [
-                "Ahmed Khalid",
-                "Lahore, Pakistan",
-                "The Astore trip was beyond our expectations. Every hotel, every route, every stopover was perfectly organized. We felt completely looked after from day one.",
-              ],
-              [
-                "Sara Raza",
-                "Karachi, Pakistan",
-                "Being able to customize the hotel and car right on the itinerary page was a game changer. We switched to a Land Cruiser last minute and it was seamless.",
-              ],
-              [
-                "Faizan Ali",
-                "Islamabad, Pakistan",
-                "Third time booking with PakTrips. The Hunza package this year was their best yet. Incredible value and the local guides are absolutely brilliant people.",
-              ],
-            ].map(([name, location, quote]) => (
-              <article
-                key={name}
-                className="rounded-2xl border border-white/10 bg-white/5 p-7"
-              >
-                <p className="mb-3 text-sm tracking-[2px] text-amber-400">
-                  ★★★★★
-                </p>
-                <p className="text-sm leading-7 text-white/75">
-                  &quot;{quote}&quot;
-                </p>
-                <div className="mt-5 flex items-center gap-3">
-                  <div className="display-font flex h-10 w-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-                    {name
-                      .split(" ")
-                      .map((part) => part[0])
-                      .join("")}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-white">{name}</p>
-                    <p className="text-xs text-white/40">{location}</p>
-                  </div>
-                </div>
-              </article>
-            ))}
+      <section id="journeys" className="travel-section travel-container">
+        <BootstrapData silent />
+        <Reveal className="travel-section-heading">
+          <div>
+            <p className="travel-eyebrow">Your next great story</p>
+            <h2>
+              A few of our
+              <br />
+              <span>favorite escapes.</span>
+            </h2>
           </div>
+          <Link className="travel-text-link" href="/design-trip">
+            Design your own trip <ArrowUpRight size={18} />
+          </Link>
+        </Reveal>
+        <div
+          className="travel-filter-row"
+          aria-label="Filter featured journeys"
+        >
+          {[
+            "All journeys",
+            ...Array.from(new Set(packages.map((pkg) => pkg.destination))),
+          ].map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={activeDestination === name}
+              onClick={() => setActiveDestination(name)}
+              className={activeDestination === name ? "active" : ""}
+            >
+              {name === "All journeys" && <Compass size={15} />}
+              {name}
+            </button>
+          ))}
+        </div>
+        <div className="travel-package-grid" aria-live="polite">
+          {homeData === undefined ? (
+            Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="travel-package-skeleton"
+                role="status"
+              >
+                <div />
+                <span>Finding your next escape…</span>
+              </div>
+            ))
+          ) : filteredPackages.length ? (
+            filteredPackages.map((pkg, index) => (
+              <Reveal key={pkg._id} delay={index * 80}>
+                <article className="travel-package-card">
+                  <Link
+                    href={plannerLink(pkg)}
+                    className="travel-package-photo"
+                  >
+                    <Image
+                      src={pkg.coverImage || travelImages.lake}
+                      alt={pkg.title}
+                      fill
+                      sizes="(max-width: 700px) 100vw, 33vw"
+                      unoptimized
+                    />
+                    <span className="travel-package-badge">
+                      {pkg.travelClass === "business"
+                        ? "A little more luxury"
+                        : "The scenic escape"}
+                    </span>
+                    <span className="travel-package-duration">
+                      <CalendarDays size={14} />
+                      {pkg.durationDays} days
+                    </span>
+                  </Link>
+                  <div className="travel-package-body">
+                    <p className="travel-package-location">
+                      <MapPin size={13} /> {pkg.departureCity}{" "}
+                      <ArrowRight size={12} /> {pkg.destination}
+                    </p>
+                    <h3>
+                      <Link href={plannerLink(pkg)}>{pkg.title}</Link>
+                    </h3>
+                    <div className="travel-package-meta">
+                      <span>
+                        <Users size={14} /> Up to {pkg.maxPersons} travelers
+                      </span>
+                      <span>
+                        <Route size={14} /> Customizable
+                      </span>
+                    </div>
+                    <div className="travel-package-price">
+                      <div>
+                        <span>Starting from</span>
+                        <strong>
+                          PKR {pkg.basePrice.toLocaleString("en-PK")}
+                        </strong>
+                      </div>
+                      <Link
+                        href={plannerLink(pkg)}
+                        className="travel-circle-arrow"
+                        aria-label={`Explore ${pkg.title}`}
+                      >
+                        <ArrowUpRight size={21} />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              </Reveal>
+            ))
+          ) : (
+            <div className="travel-empty">
+              <Compass size={32} />
+              <h3>Your adventure starts with an idea.</h3>
+              <p>
+                Tell us where you&apos;d like to go and explore your trip
+                options.
+              </p>
+              <Link className="travel-button" href="/design-trip">
+                Plan a journey <ArrowRight size={16} />
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 
-      <section className="mx-auto max-w-300 px-[5%] py-24">
-        <div className="flex flex-col items-start justify-between gap-8 rounded-3xl bg-[linear-gradient(135deg,#0D7C6E_0%,#085041_100%)] px-10 py-16 md:flex-row md:items-center md:px-16">
-          <div>
-            <h2 className="display-font text-[36px] font-bold tracking-[-0.8px] text-white">
-              Ready to explore the North?
+      <section className="travel-story-section">
+        <div className="travel-container travel-story-grid">
+          <Reveal className="travel-story-photos">
+            <div className="travel-story-main">
+              <Image
+                src={travelImages.adventure}
+                alt="A peaceful alpine landscape with room to wander"
+                fill
+                sizes="(max-width: 800px) 90vw, 40vw"
+              />
+            </div>
+            <div className="travel-story-inset">
+              <Image
+                src={travelImages.lake}
+                alt="Still water reflecting the surrounding mountains"
+                fill
+                sizes="(max-width: 800px) 45vw, 20vw"
+              />
+            </div>
+            <div className="travel-story-stamp">
+              <Compass size={30} strokeWidth={1} />
+              <span>
+                TAKE THE
+                <br />
+                SCENIC ROUTE
+              </span>
+            </div>
+          </Reveal>
+          <Reveal className="travel-story-copy">
+            <p className="travel-eyebrow">A trip that feels like you</p>
+            <h2>
+              You bring the
+              <br />
+              wanderlust.
+              <br />
+              <span>We bring the plan.</span>
             </h2>
-            <p className="mt-2 text-base text-white/70">
-              Design your perfect Pakistan trip in under 3 minutes.
+            <p>
+              More lakeside mornings, fewer open tabs. Build a journey around
+              the things you love, with your route, stays, and transport in one
+              place.
             </p>
-          </div>
-          <Link
-            href="/design-trip"
-            className="display-font rounded-[10px] bg-amber-500 px-8 py-4 text-base font-bold text-slate-950 transition hover:-translate-y-0.5 hover:bg-[#E08B06]"
-          >
-            Design My Trip →
-          </Link>
+            <ul>
+              {[
+                "Choose a journey that sparks something",
+                "Make the hotels and vehicle your own",
+                "See your itinerary before you book",
+              ].map((text) => (
+                <li key={text}>
+                  <span>
+                    <Check size={14} />
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+            <Link className="travel-button" href="/about">
+              Get to know PakTrips <ArrowUpRight size={18} />
+            </Link>
+          </Reveal>
         </div>
+      </section>
+
+      <section className="travel-section travel-container">
+        <Reveal className="travel-how-heading">
+          <p className="travel-eyebrow">From someday to let&apos;s go</p>
+          <h2>
+            Great adventures.
+            <br />
+            <span>Simple beginnings.</span>
+          </h2>
+        </Reveal>
+        <div className="travel-how-grid">
+          {steps.map(({ icon: Icon, title, text }, index) => (
+            <Reveal key={title} delay={index * 100}>
+              <div className="travel-how-card">
+                <div>
+                  <span>0{index + 1}</span>
+                  <Icon size={29} strokeWidth={1.3} />
+                </div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      <section className="travel-container travel-cta-wrap">
+        <Reveal>
+          <div className="travel-cta">
+            <Image
+              src={travelImages.valley}
+              alt="A wide mountain valley beneath an open sky"
+              fill
+              sizes="100vw"
+            />
+            <div className="travel-cta-shade" />
+            <div className="travel-cta-content">
+              <p className="travel-eyebrow light">
+                <Sparkles size={15} /> A little adventure looks good on you
+              </p>
+              <h2>
+                Your out-of-office
+                <br />
+                starts <em>here.</em>
+              </h2>
+              <p>New places. Fresh perspectives. A story worth telling.</p>
+              <Link href="/design-trip" className="travel-button orange">
+                Let&apos;s make it happen <ArrowUpRight size={18} />
+              </Link>
+            </div>
+            <span className="travel-cta-note">See you in the mountains.</span>
+          </div>
+        </Reveal>
       </section>
     </>
-  );
-}
-
-function HeroStat({ number, label }: { number: string; label: string }) {
-  return (
-    <div>
-      <p className="display-font text-[28px] font-bold text-white">{number}</p>
-      <p className="mt-1 text-[12px] uppercase tracking-[0.5px] text-white/50">
-        {label}
-      </p>
-    </div>
-  );
-}
-
-function SearchField({
-  label,
-  full,
-  children,
-}: {
-  label: string;
-  full?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <label className={`space-y-1.5 ${full ? "md:col-span-2" : ""}`}>
-      <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-slate-500">
-        {label}
-      </span>
-      {children}
-    </label>
   );
 }

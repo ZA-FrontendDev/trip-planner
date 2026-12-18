@@ -4,7 +4,7 @@ import { Navbar } from "@/components/site/navbar";
 
 export default function HomePage() {
   return (
-    <main className="pb-8">
+    <main id="top" className="travel-site">
       <Navbar />
       <HomePageClient />
       <Footer />

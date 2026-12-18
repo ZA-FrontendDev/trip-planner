@@ -1,11 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useMutation, useQuery } from "convex/react";
-
+import { useQuery } from "convex/react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Building2,
+  CarFront,
+  ClipboardList,
+  Clock3,
+  Map,
+  Plus,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { BootstrapData } from "@/components/shared/bootstrap-data";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,116 +34,232 @@ import {
 } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format-price";
 
+const quickLinks = [
+  {
+    title: "Build a package",
+    text: "Bring a new route to life",
+    href: "/admin/packages/new",
+    icon: Map,
+  },
+  {
+    title: "Manage stays",
+    text: "Hotels, rooms, and rates",
+    href: "/admin/hotels",
+    icon: Building2,
+  },
+  {
+    title: "Prepare transport",
+    text: "Vehicles for the journey",
+    href: "/admin/vehicles",
+    icon: CarFront,
+  },
+];
+
+function formatDate(date: string) {
+  const value = new Date(date + "T12:00:00Z");
+  return Number.isNaN(value.getTime())
+    ? date
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(value);
+}
+
 export function AdminDashboardClient() {
   const dashboard = useQuery(api.admin.getDashboardData);
-  const resetData = useMutation(api.seed.resetData);
-
+  const bookings = useQuery(api.bookings.listAdmin, {});
+  const pendingCount = bookings?.filter(
+    (booking) => booking.status === "pending",
+  ).length;
   return (
-    <div className="space-y-6">
+    <div className="admin-dashboard">
       <BootstrapData compact />
-      <section className="rounded-4xl border border-border/70 bg-[linear-gradient(135deg,rgba(15,23,42,0.98),rgba(13,124,110,0.92))] px-6 py-8 text-white shadow-sm">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-          <div className="max-w-3xl">
-            <Badge className="bg-white/12 text-white hover:bg-white/12">
-              Admin dashboard
-            </Badge>
-            <h1 className="display-font mt-4 text-4xl font-semibold tracking-tight">
-              Route operations, booking intake, and inventory status in one
-              place.
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-white/75">
-              Convex-backed analytics and quick actions tied directly to
-              packages, itinerary days, vehicles, hotels, and booking status
-              updates.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild variant="secondary">
-              <Link href="/admin/packages/new">Create package</Link>
-            </Button>
-            <Button
-              variant="outline"
-              className="border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white"
-              onClick={async () => {
-                await resetData({ confirm: true });
-                window.location.reload();
-              }}
-            >
-              Reset demo data
-            </Button>
-          </div>
+      <section className="admin-welcome">
+        <div>
+          <p className="admin-kicker">Your operations, at a glance</p>
+          <h1>Make room for great journeys.</h1>
+          <p>
+            A clear view of your bookings, packages, and what needs your
+            attention.
+          </p>
+        </div>
+        <div className="admin-welcome-actions">
+          <Button asChild variant="outline">
+            <Link href="/admin/bookings">
+              Review bookings <ArrowUpRight />
+            </Link>
+          </Button>
+          <Button asChild>
+            <Link href="/admin/packages/new">
+              <Plus />
+              New package
+            </Link>
+          </Button>
         </div>
       </section>
-
-      <div className="grid gap-4 md:grid-cols-3">
+      <section className="admin-metrics" aria-label="Business overview">
         <MetricCard
           label="Total bookings"
-          value={dashboard ? String(dashboard.totalBookings) : "..."}
+          value={dashboard ? String(dashboard.totalBookings) : "—"}
+          note="All customer requests"
+          icon={ClipboardList}
         />
         <MetricCard
-          label="Revenue tracked"
-          value={dashboard ? formatPrice(dashboard.totalRevenue) : "..."}
+          label="Awaiting review"
+          value={pendingCount === undefined ? "—" : String(pendingCount)}
+          note="Pending booking requests"
+          icon={Clock3}
+          highlight
+        />
+        <MetricCard
+          label="Booking value"
+          value={dashboard ? formatPrice(dashboard.totalRevenue) : "—"}
+          note="All statuses · not collected revenue"
+          icon={Wallet}
         />
         <MetricCard
           label="Active packages"
-          value={dashboard ? String(dashboard.activePackages) : "..."}
+          value={dashboard ? String(dashboard.activePackages) : "—"}
+          note="Available on your website"
+          icon={Map}
         />
-      </div>
-
-      <Card className="border-border/70 bg-white shadow-sm">
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <CardTitle className="display-font text-xl">
-              Recent bookings
-            </CardTitle>
-            <CardDescription>
-              Latest customer requests and current statuses.
-            </CardDescription>
-          </div>
-          <Button asChild variant="outline">
-            <Link href="/admin/bookings">Open bookings</Link>
-          </Button>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Traveler</TableHead>
-                <TableHead>Destination</TableHead>
-                <TableHead>Dates</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Total</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dashboard?.recentBookings?.map((booking: any) => (
-                <TableRow key={booking._id}>
-                  <TableCell>{booking.customerName}</TableCell>
-                  <TableCell>{booking.destination}</TableCell>
-                  <TableCell>
-                    {booking.startDate} - {booking.endDate}
-                  </TableCell>
-                  <TableCell className="capitalize">{booking.status}</TableCell>
-                  <TableCell className="text-right">
-                    {formatPrice(booking.totalPrice)}
-                  </TableCell>
+      </section>
+      <div className="admin-dashboard-bottom">
+        <Card className="admin-recent-card">
+          <CardHeader>
+            <div>
+              <CardTitle>Recent bookings</CardTitle>
+              <CardDescription>
+                The latest journeys your travelers are planning.
+              </CardDescription>
+            </div>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/admin/bookings">
+                View all <ArrowRight />
+              </Link>
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Traveler</TableHead>
+                  <TableHead>Destination</TableHead>
+                  <TableHead>Travel dates</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-right">Value</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+              </TableHeader>
+              <TableBody>
+                {dashboard === undefined ? (
+                  <TableRow className="admin-loading-row">
+                    <TableCell colSpan={5}>
+                      Loading your latest bookings…
+                    </TableCell>
+                  </TableRow>
+                ) : dashboard.recentBookings.length ? (
+                  dashboard.recentBookings.map((booking) => (
+                    <TableRow key={booking._id}>
+                      <TableCell>
+                        <div className="admin-traveler">
+                          <span>
+                            {booking.customerName
+                              .split(" ")
+                              .filter(Boolean)
+                              .slice(0, 2)
+                              .map((part: string) => part[0])
+                              .join("") || "T"}
+                          </span>
+                          <strong className="font-medium">
+                            {booking.customerName}
+                          </strong>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {booking.destination || "Custom journey"}
+                      </TableCell>
+                      <TableCell>
+                        <div className="admin-date-range">
+                          {formatDate(booking.startDate)}
+                          <span>to {formatDate(booking.endDate)}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <span className={`admin-status ${booking.status}`}>
+                          {booking.status}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatPrice(booking.totalPrice)}
+                      </TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={5}>
+                      <div className="admin-empty-state">
+                        <ClipboardList size={30} strokeWidth={1.3} />
+                        <p>
+                          Your next great journey starts with a booking.
+                          <br />
+                          New requests will appear here.
+                        </p>
+                        <Link href="/admin/packages/new">
+                          Create a package{" "}
+                          <ArrowUpRight className="inline" size={13} />
+                        </Link>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+        <aside className="admin-quick-panel">
+          <h2>Keep things moving</h2>
+          <p>A few shortcuts to get your next trip ready.</p>
+          {quickLinks.map(({ title, text, href, icon: Icon }) => (
+            <Link key={href} href={href} className="admin-quick-link">
+              <Icon size={20} strokeWidth={1.5} />
+              <div>
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </div>
+              <ArrowUpRight size={16} />
+            </Link>
+          ))}
+        </aside>
+      </div>
     </div>
   );
 }
 
-function MetricCard({ label, value }: { label: string; value: string }) {
+function MetricCard({
+  label,
+  value,
+  note,
+  icon: Icon,
+  highlight = false,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  icon: LucideIcon;
+  highlight?: boolean;
+}) {
   return (
-    <Card className="border-border/70 bg-white shadow-sm">
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="display-font text-3xl">{value}</CardTitle>
-      </CardHeader>
-    </Card>
+    <article className={`admin-metric ${highlight ? "highlight" : ""}`}>
+      <div className="admin-metric-top">
+        <span>{label}</span>
+        <span className="admin-metric-icon">
+          <Icon size={17} strokeWidth={1.7} />
+        </span>
+      </div>
+      <strong>{value}</strong>
+      <p>{note}</p>
+    </article>
   );
 }

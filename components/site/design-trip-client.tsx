@@ -3,6 +3,16 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useConvex } from "convex/react";
+import {
+  ArrowRight,
+  BedDouble,
+  Bus,
+  CarFront,
+  Crown,
+  Map,
+  Sparkles,
+  Tent,
+} from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import { BootstrapData } from "@/components/shared/bootstrap-data";
@@ -42,7 +52,17 @@ type SuggestedPackage = {
   travelClass: string;
 };
 
-export function DesignTripClient() {
+export function DesignTripClient({
+  initialTrip = {},
+  preferredDuration = 7,
+}: {
+  initialTrip?: {
+    destination?: string;
+    departureCity?: string;
+    travelClass?: TravelClass;
+  };
+  preferredDuration?: number;
+}) {
   const router = useRouter();
   const convex = useConvex();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,14 +74,14 @@ export function DesignTripClient() {
     customerName: "",
     customerEmail: "",
     customerPhone: "",
-    departureCity: DEPARTURE_CITIES[0],
-    destination: DESTINATIONS[0],
+    departureCity: initialTrip.departureCity ?? DEPARTURE_CITIES[0],
+    destination: initialTrip.destination ?? DESTINATIONS[0],
     startDate: "",
     endDate: "",
     adults: 4,
     children: 0,
     roomType: ROOM_TYPES[0],
-    travelClass: TRAVEL_CLASSES[0],
+    travelClass: initialTrip.travelClass ?? TRAVEL_CLASSES[0],
     vehicleType: VEHICLE_TYPES[0],
     specialRequests: "",
   });
@@ -80,23 +100,23 @@ export function DesignTripClient() {
   const totalTravelers = form.adults + form.children;
 
   return (
-    <div className="bg-slate-100">
+    <div className="travel-planner">
       <BootstrapData silent />
 
-      <section className="overflow-hidden bg-[linear-gradient(135deg,#0a2e2b_0%,#0D7C6E_100%)] px-[5%] py-14 text-center">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[2px] text-amber-400">
-          Step-by-Step Planner
+      <section className="travel-planner-intro">
+        <p className="travel-eyebrow light">
+          A few details. A world of possibility.
         </p>
         <h1 className="display-font text-[clamp(28px,4vw,44px)] font-bold tracking-[-0.8px] text-white">
-          Design Your Perfect Trip
+          Make the North <em>your own.</em>
         </h1>
         <p className="mt-2 text-[15px] text-white/65">
-          Fill in your details and we&apos;ll build a complete itinerary for
-          you.
+          Choose your adventure, shape the details, and explore your itinerary
+          before you book.
         </p>
       </section>
 
-      <section className="border-b border-slate-200 bg-white px-[5%]">
+      <section className="travel-planner-stepper border-b border-slate-200 bg-white px-[5%]">
         <div className="mx-auto flex max-w-225 items-center">
           {[
             [1, "Personal Info"],
@@ -106,6 +126,8 @@ export function DesignTripClient() {
             <button
               key={label}
               type="button"
+              aria-current={step === itemStep ? "step" : undefined}
+              disabled={(itemStep as number) > step}
               onClick={() => setStep(itemStep as number)}
               className="relative flex flex-1 items-center gap-2.5 py-4.5 text-left"
             >
@@ -141,17 +163,23 @@ export function DesignTripClient() {
               setSuggestions([]);
               setIsSubmitting(true);
               try {
-                const preview = await convex.query(api.bookings.previewItinerary, form);
+                const preview = await convex.query(
+                  api.bookings.previewItinerary,
+                  form,
+                );
                 if (!preview) {
-                  const hints = await convex.query(api.bookings.getAvailabilityHints, {
-                    destination: form.destination,
-                    departureCity: form.departureCity,
-                    startDate: form.startDate,
-                    endDate: form.endDate,
-                    adults: form.adults,
-                    children: form.children,
-                    travelClass: form.travelClass,
-                  });
+                  const hints = await convex.query(
+                    api.bookings.getAvailabilityHints,
+                    {
+                      destination: form.destination,
+                      departureCity: form.departureCity,
+                      startDate: form.startDate,
+                      endDate: form.endDate,
+                      adults: form.adults,
+                      children: form.children,
+                      travelClass: form.travelClass,
+                    },
+                  );
                   const nextSuggestions = dedupeSuggestions([
                     ...hints.exactRouteAlternatives,
                     ...hints.sameDestinationAlternatives,
@@ -333,9 +361,12 @@ export function DesignTripClient() {
                   <button
                     type="button"
                     className="display-font rounded-[10px] bg-primary px-8 py-3 text-sm font-bold text-white transition hover:bg-[#085041]"
-                    onClick={() => setStep(2)}
+                    onClick={(event) => {
+                      if (event.currentTarget.form?.reportValidity())
+                        setStep(2);
+                    }}
                   >
-                    Continue →
+                    Continue <ArrowRight className="ml-2 inline" size={15} />
                   </button>
                 </FormNav>
               </FormCard>
@@ -373,6 +404,12 @@ export function DesignTripClient() {
                         setForm((current) => ({
                           ...current,
                           startDate: event.target.value,
+                          endDate: event.target.value
+                            ? getSuggestedEndDate(
+                                event.target.value,
+                                preferredDuration,
+                              )
+                            : "",
                         }))
                       }
                       required
@@ -383,6 +420,7 @@ export function DesignTripClient() {
                       className="date-base bg-slate-50 focus:bg-white"
                       type="date"
                       value={form.endDate}
+                      min={form.startDate || undefined}
                       onChange={(event) =>
                         setForm((current) => ({
                           ...current,
@@ -402,13 +440,13 @@ export function DesignTripClient() {
                     {[
                       [
                         "economy",
-                        "🚗",
+                        "car",
                         "Economy",
                         "Standard hotels & vehicles",
                       ],
                       [
                         "business",
-                        "✨",
+                        "sparkles",
                         "Business",
                         "3–4 star hotels, premium cars",
                       ],
@@ -428,7 +466,13 @@ export function DesignTripClient() {
                             : "border-slate-200 hover:border-primary hover:bg-emerald-50"
                         }`}
                       >
-                        <div className="mb-2 text-2xl">{icon}</div>
+                        <div className="mb-3 flex justify-center text-primary">
+                          {icon === "car" ? (
+                            <CarFront size={26} strokeWidth={1.4} />
+                          ) : (
+                            <Sparkles size={26} strokeWidth={1.4} />
+                          )}
+                        </div>
                         <div className="display-font text-[13px] font-semibold text-slate-900">
                           {title}
                         </div>
@@ -444,9 +488,12 @@ export function DesignTripClient() {
                   <button
                     type="button"
                     className="display-font rounded-[10px] bg-primary px-8 py-3 text-sm font-bold text-white transition hover:bg-[#085041]"
-                    onClick={() => setStep(3)}
+                    onClick={(event) => {
+                      if (event.currentTarget.form?.reportValidity())
+                        setStep(3);
+                    }}
                   >
-                    Continue →
+                    Continue <ArrowRight className="ml-2 inline" size={15} />
                   </button>
                 </FormNav>
               </FormCard>
@@ -475,12 +522,14 @@ export function DesignTripClient() {
                             : "border-slate-200 hover:border-primary hover:bg-emerald-50"
                         }`}
                       >
-                        <div className="mb-2 text-2xl">
-                          {roomType.includes("Double")
-                            ? "🌟"
-                            : roomType.includes("Deluxe")
-                              ? "🏨"
-                              : "🛏️"}
+                        <div className="mb-3 flex justify-center text-primary">
+                          {roomType.includes("Double") ? (
+                            <Crown size={27} strokeWidth={1.4} />
+                          ) : roomType.includes("Deluxe") ? (
+                            <Tent size={27} strokeWidth={1.4} />
+                          ) : (
+                            <BedDouble size={27} strokeWidth={1.4} />
+                          )}
                         </div>
                         <div className="display-font text-[13px] font-semibold text-slate-900">
                           {roomType}
@@ -512,12 +561,14 @@ export function DesignTripClient() {
                         }`}
                       >
                         <div className="flex h-13.5 w-20 flex-none items-center justify-center rounded-lg bg-slate-100 text-2xl">
-                          {vehicle.includes("Cruiser")
-                            ? "🚙"
-                            : vehicle.includes("Hiace") ||
-                                vehicle.includes("Coaster")
-                              ? "🚌"
-                              : "🚗"}
+                          {vehicle.includes("Cruiser") ? (
+                            <CarFront size={27} strokeWidth={1.4} />
+                          ) : vehicle.includes("Hiace") ||
+                            vehicle.includes("Coaster") ? (
+                            <Bus size={27} strokeWidth={1.4} />
+                          ) : (
+                            <CarFront size={27} strokeWidth={1.4} />
+                          )}
                         </div>
                         <div>
                           <div className="display-font text-[14px] font-semibold text-slate-900">
@@ -538,10 +589,13 @@ export function DesignTripClient() {
                   </div>
                 </div>
 
-                <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                <div
+                  role="status"
+                  className="mt-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600"
+                >
                   {error
                     ? error
-                    : "Create Itinerary now opens a trip preview first. The booking is only created after the traveler clicks Book on the itinerary page."}
+                    : "Take a look around first. You can explore your itinerary and customize the details before sending a booking request."}
                 </div>
 
                 <FormNav hint="Step 3 of 3" back={() => setStep(2)}>
@@ -560,9 +614,9 @@ export function DesignTripClient() {
           </form>
         </div>
 
-        <aside className="h-fit rounded-[20px] border border-slate-200 bg-white p-7 shadow-[0_2px_16px_rgba(0,0,0,0.04)] lg:sticky lg:top-22">
+        <aside className="travel-planner-summary h-fit border border-slate-200 bg-white p-7 lg:sticky lg:top-26">
           <h2 className="display-font mb-5 text-base font-bold text-slate-900">
-            📋 Trip Summary
+            <Map className="mr-2 inline" size={17} /> Your adventure so far
           </h2>
           <SummaryRow
             label="Traveler"
@@ -615,9 +669,7 @@ export function DesignTripClient() {
                     type="button"
                     className="overflow-hidden rounded-[22px] border border-slate-200 bg-white text-left transition hover:-translate-y-1 hover:border-primary hover:shadow-lg"
                     onClick={() =>
-                      router.push(
-                        buildSuggestedPreviewUrl(form, suggestion),
-                      )
+                      router.push(buildSuggestedPreviewUrl(form, suggestion))
                     }
                   >
                     <div className="h-36 w-full overflow-hidden bg-slate-100">
@@ -639,7 +691,8 @@ export function DesignTripClient() {
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-900">
-                          {suggestion.durationDays} day{suggestion.durationDays === 1 ? "" : "s"}
+                          {suggestion.durationDays} day
+                          {suggestion.durationDays === 1 ? "" : "s"}
                         </span>
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
                           {suggestion.travelClass}
@@ -647,7 +700,9 @@ export function DesignTripClient() {
                       </div>
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-[11px] text-slate-500">Package total</p>
+                          <p className="text-[11px] text-slate-500">
+                            Package total
+                          </p>
                           <p className="display-font text-lg font-bold text-primary">
                             PKR {suggestion.basePrice.toLocaleString("en-PK")}
                           </p>
@@ -690,7 +745,7 @@ function FormCard({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-[20px] border border-slate-200 bg-white p-10 shadow-[0_2px_16px_rgba(0,0,0,0.04)]">
+    <div className="travel-planner-form-card hero-enter">
       <h2 className="display-font text-xl font-bold text-slate-900">{title}</h2>
       <p className="mt-1 text-sm text-slate-500">{sub}</p>
       <div className="mt-8">{children}</div>
@@ -723,7 +778,7 @@ function FormNav({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mt-8 flex items-center justify-between border-t border-slate-200 pt-6">
+    <div className="travel-planner-form-nav">
       <div className="flex items-center gap-4">
         {back ? (
           <button
@@ -759,6 +814,12 @@ function getDurationDays(startDate: string, endDate: string) {
     Math.floor((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1,
     1,
   );
+}
+
+function getSuggestedEndDate(startDate: string, durationDays: number) {
+  const date = new Date(`${startDate}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + durationDays - 1);
+  return date.toISOString().slice(0, 10);
 }
 
 function buildSuggestedPreviewUrl(

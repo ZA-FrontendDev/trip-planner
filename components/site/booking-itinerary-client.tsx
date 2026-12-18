@@ -296,7 +296,7 @@ export function BookingItineraryClient({
                   ? busyKey === "create-booking"
                     ? "Creating booking..."
                     : "Book"
-                  : "Booked Trip"}
+                : bookingData.status === "confirmed" ? "Trip confirmed" : bookingData.status === "cancelled" ? "Booking cancelled" : "Booking requested"}
               </button>
             </div>
           </div>
@@ -312,7 +312,7 @@ export function BookingItineraryClient({
             <p className="mt-2 text-sm text-slate-600">
               {isPreview
                 ? "This is a preview of the generated trip. The booking will only be created after you click Book."
-                : "Day titles, routes, overnight locations, and places covered come from the package itinerary stored in Convex. Dates are generated from your selected start date."}
+                : "Your route, your stays, and the moments in between. Explore each day of your journey below."}
             </p>
           </div>
         </div>
