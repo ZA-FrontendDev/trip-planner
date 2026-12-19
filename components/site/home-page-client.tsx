@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
@@ -22,6 +21,7 @@ import {
 import { api } from "@/convex/_generated/api";
 import { BootstrapData } from "@/components/shared/bootstrap-data";
 import { Reveal } from "@/components/site/reveal";
+import { TourHero } from "@/components/site/tour-hero";
 import { DEPARTURE_CITIES, DESTINATIONS } from "@/lib/trip-options";
 import { travelImages } from "@/lib/travel-images";
 
@@ -89,60 +89,7 @@ export function HomePageClient() {
 
   return (
     <>
-      <section className="travel-hero" aria-labelledby="hero-title">
-        <Image
-          src={travelImages.hero}
-          alt="Sunlight falling across a dramatic mountain range"
-          fill
-          priority
-          sizes="100vw"
-          className="travel-hero-image"
-          quality={90}
-        />
-        <div className="travel-hero-shade" />
-        <div className="travel-container travel-hero-content">
-          <div className="travel-eyebrow light hero-enter">
-            <span className="travel-live-dot" /> A different kind of getaway
-          </div>
-          <h1 id="hero-title" className="hero-enter hero-delay-1">
-            Less ordinary.
-            <br />
-            More <em>extraordinary.</em>
-          </h1>
-          <p className="travel-hero-description hero-enter hero-delay-2">
-            Trade the everyday for mountain mornings.
-            <br className="hidden sm:block" /> Discover northern Pakistan, your
-            way.
-          </p>
-          <div className="travel-hero-actions hero-enter hero-delay-3">
-            <Link className="travel-button orange" href="/design-trip">
-              Create my adventure <ArrowUpRight size={18} />
-            </Link>
-            <a className="travel-text-link light" href="#destinations">
-              Find your inspiration <ArrowRight size={17} />
-            </a>
-          </div>
-          <div className="travel-hero-bottom hero-enter hero-delay-3">
-            <a href="#destinations" className="travel-scroll-link">
-              <span>
-                <ArrowDown size={17} />
-              </span>{" "}
-              A little scroll. A world to discover.
-            </a>
-            <div className="travel-coordinate">
-              <Mountain size={18} />
-              <span>
-                THE NORTH IS CALLING
-                <br />
-                <small>Pakistan · Karakoram · Himalayas</small>
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="travel-hero-side-label" aria-hidden="true">
-          GO FURTHER. FEEL MORE.
-        </div>
-      </section>
+      <TourHero />
 
       <div className="travel-container travel-search-wrap">
         <form className="travel-search" action="/design-trip">
