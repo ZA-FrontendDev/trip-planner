@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronUp, LogOut, MountainSnow, ArrowUpRight } from "lucide-react";
+import {
+  ChevronUp,
+  LogOut,
+  MountainSnow,
+  ArrowUpRight,
+  Users,
+  KeyRound,
+  BriefcaseBusiness,
+} from "lucide-react";
 import { AppLogo } from "@/components/shared/app-logo";
 import { adminNavigation } from "@/lib/admin-data";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -31,6 +39,39 @@ import {
 export function AdminSidebar({ name, role }: { name: string; role: string }) {
   const pathname = usePathname();
   const { setOpenMobile } = useSidebar();
+  const navigation =
+    role === "superadmin"
+      ? [
+          ...adminNavigation,
+          {
+            label: "Access",
+            items: [
+              { title: "Accounts", href: "/admin/accounts", icon: Users },
+              {
+                title: "Password & security",
+                href: "/admin/account",
+                icon: KeyRound,
+              },
+            ],
+          },
+        ]
+      : [
+          {
+            label: "Your workspace",
+            items: [
+              {
+                title: "Assignments",
+                href: "/admin/workspace",
+                icon: BriefcaseBusiness,
+              },
+              {
+                title: "Password & security",
+                href: "/admin/account",
+                icon: KeyRound,
+              },
+            ],
+          },
+        ];
   const initials = name
     .split(" ")
     .filter(Boolean)
@@ -56,7 +97,7 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent>
-        {adminNavigation.map((group) => (
+        {navigation.map((group) => (
           <SidebarGroup key={group.label}>
             <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
             <SidebarGroupContent>
@@ -140,10 +181,19 @@ export function AdminSidebar({ name, role }: { name: string; role: string }) {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="/admin/logout">
+              <button
+                type="button"
+                onClick={async () => {
+                  const response = await fetch("/api/admin/logout", {
+                    method: "POST",
+                  });
+                  if (response.ok) window.location.assign("/admin/login");
+                  else alert("Could not sign out. Please retry.");
+                }}
+              >
                 <LogOut className="mr-2 size-4" />
                 Sign out
-              </Link>
+              </button>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

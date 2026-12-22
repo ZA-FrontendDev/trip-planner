@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useQuery } from "convex/react";
+import { useQuery } from "@/components/admin/admin-session-provider";
 import {
   ArrowRight,
   ArrowUpRight,

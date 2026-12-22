@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
@@ -37,17 +37,111 @@ type PreviewOverride = {
   roomType: string;
 };
 
-export function BookingItineraryClient({
+type BookingAccess = { guestToken?: string; sessionToken?: string };
+type BookingProps = { bookingId?: string; previewRequest?: TripRequestArgs };
+class BookingAccessBoundary extends Component<
+  { children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <div className="card-surface p-8">
+        <h1 className="text-xl font-semibold">Booking access is required.</h1>
+        <p className="my-4 text-sm">
+          Open this trip in the browser where you booked, or contact our team
+          for help.
+        </p>
+        <a className="text-primary underline" href="/contact">
+          Contact the team
+        </a>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
+export function BookingItineraryClient(props: BookingProps) {
+  return <BookingAccessLoader key={props.bookingId ?? "preview"} {...props} />;
+}
+function BookingAccessLoader(props: BookingProps) {
+  const [access, setAccess] = useState<BookingAccess | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!props.bookingId) return;
+    let active = true;
+    async function resolveAccess(): Promise<BookingAccess> {
+      try {
+        const shared = location.hash.slice(1);
+        if (/^[a-f0-9]{64}$/.test(shared)) {
+          sessionStorage.setItem("booking-access:" + props.bookingId, shared);
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+        const token = sessionStorage.getItem(
+          "booking-access:" + props.bookingId,
+        );
+        if (token) return { guestToken: token };
+      } catch {
+        /* Storage may be unavailable; an owner session can still authorize access. */
+      }
+      const response = await fetch("/api/admin/session", { cache: "no-store" });
+      if (!response.ok) throw new Error();
+      const session = await response.json();
+      return { sessionToken: session.sessionToken };
+    }
+    resolveAccess()
+      .then((value) => {
+        if (active) setAccess(value);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [props.bookingId]);
+  if (props.bookingId && failed)
+    return (
+      <div className="card-surface p-8">
+        <h1 className="text-xl font-semibold">Open your trip securely.</h1>
+        <p className="my-4 text-sm">
+          Use the browser where you booked. If this is an older booking, contact
+          our team to recover access.
+        </p>
+        <a className="text-primary underline" href="/contact">
+          Contact the team
+        </a>
+      </div>
+    );
+  if (props.bookingId && !access)
+    return (
+      <p role="status" className="p-8">
+        Checking booking access…
+      </p>
+    );
+  return (
+    <BookingAccessBoundary key={props.bookingId ?? "preview"}>
+      <BookingItineraryContent {...props} access={access ?? {}} />
+    </BookingAccessBoundary>
+  );
+}
+
+function BookingItineraryContent({
   bookingId,
   previewRequest,
+  access,
 }: {
   bookingId?: string;
   previewRequest?: TripRequestArgs;
+  access: BookingAccess;
 }) {
   const router = useRouter();
   const booking = useQuery(
     api.bookings.getItinerary,
-    bookingId ? { bookingId: bookingId as never } : "skip",
+    bookingId ? { bookingId: bookingId as never, ...access } : "skip",
   );
   const preview = useQuery(
     api.bookings.previewItinerary,
@@ -58,11 +152,29 @@ export function BookingItineraryClient({
   const changeRoom = useMutation(api.bookings.changeRoom);
   const changeVehicle = useMutation(api.bookings.changeVehicle);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState("");
+  async function saveChange(operation: Promise<unknown>) {
+    setSaveError("");
+    try {
+      await operation;
+    } catch {
+      setSaveError(
+        "Your change could not be saved. Check your booking status or contact the team.",
+      );
+    } finally {
+      setBusyKey(null);
+    }
+  }
   const [dialogState, setDialogState] = useState<DialogState>(null);
   const [previewVehicleId, setPreviewVehicleId] = useState<string | null>(null);
-  const [previewOverrides, setPreviewOverrides] = useState<Record<string, PreviewOverride>>({});
+  const [previewOverrides, setPreviewOverrides] = useState<
+    Record<string, PreviewOverride>
+  >({});
 
-  const itineraryData = (bookingId ? booking : preview) as BookingItineraryView | null | undefined;
+  const itineraryData = (bookingId ? booking : preview) as
+    | BookingItineraryView
+    | null
+    | undefined;
 
   const travelerLabel = useMemo(() => {
     if (!itineraryData) return "";
@@ -72,11 +184,20 @@ export function BookingItineraryClient({
 
   const bookingDataValue = itineraryData ?? null;
   const isPreview = bookingDataValue?.isPreview === true;
+  const canCustomize =
+    isPreview ||
+    !!access.sessionToken ||
+    bookingDataValue?.status === "pending";
   const selectedVehicleId = isPreview
-    ? (previewVehicleId ?? bookingDataValue?.vehicle?._id ?? bookingDataValue?.package.defaultVehicleId ?? null)
-    : bookingDataValue?.vehicle?._id ?? null;
+    ? (previewVehicleId ??
+      bookingDataValue?.vehicle?._id ??
+      bookingDataValue?.package.defaultVehicleId ??
+      null)
+    : (bookingDataValue?.vehicle?._id ?? null);
   const selectedVehicle = bookingDataValue
-    ? bookingDataValue.vehicleOptions.find((vehicle) => vehicle._id === selectedVehicleId) ?? bookingDataValue.vehicle
+    ? (bookingDataValue.vehicleOptions.find(
+        (vehicle) => vehicle._id === selectedVehicleId,
+      ) ?? bookingDataValue.vehicle)
     : null;
 
   const previewDays = useMemo(() => {
@@ -94,7 +215,10 @@ export function BookingItineraryClient({
         return day;
       }
 
-      const hotel = bookingDataValue.hotelOptions.find((item) => item._id === override.hotelId) ?? day.hotel;
+      const hotel =
+        bookingDataValue.hotelOptions.find(
+          (item) => item._id === override.hotelId,
+        ) ?? day.hotel;
       return {
         ...day,
         hotel,
@@ -117,10 +241,13 @@ export function BookingItineraryClient({
     const defaultVehicle = bookingDataValue.vehicleOptions.find(
       (vehicle) =>
         vehicle._id ===
-        (bookingDataValue.vehicle?._id ?? bookingDataValue.package.defaultVehicleId),
+        (bookingDataValue.vehicle?._id ??
+          bookingDataValue.package.defaultVehicleId),
     );
-    const defaultVehicleCost = (defaultVehicle?.pricePerDay ?? 0) * durationDays;
-    const currentVehicleCost = (selectedVehicle?.pricePerDay ?? 0) * durationDays;
+    const defaultVehicleCost =
+      (defaultVehicle?.pricePerDay ?? 0) * durationDays;
+    const currentVehicleCost =
+      (selectedVehicle?.pricePerDay ?? 0) * durationDays;
     const vehicleDelta = currentVehicleCost - defaultVehicleCost;
 
     let hotelDelta = 0;
@@ -130,13 +257,15 @@ export function BookingItineraryClient({
         continue;
       }
       const defaultRate =
-        day.hotel.roomTypes.find((room) => room.type === day.roomType)?.pricePerNight ??
-        day.hotel.pricePerNight;
+        day.hotel.roomTypes.find((room) => room.type === day.roomType)
+          ?.pricePerNight ?? day.hotel.pricePerNight;
       const overrideHotel =
-        bookingDataValue.hotelOptions.find((hotel) => hotel._id === override.hotelId) ?? day.hotel;
+        bookingDataValue.hotelOptions.find(
+          (hotel) => hotel._id === override.hotelId,
+        ) ?? day.hotel;
       const overrideRate =
-        overrideHotel.roomTypes.find((room) => room.type === override.roomType)?.pricePerNight ??
-        overrideHotel.pricePerNight;
+        overrideHotel.roomTypes.find((room) => room.type === override.roomType)
+          ?.pricePerNight ?? overrideHotel.pricePerNight;
       hotelDelta += (overrideRate - defaultRate) * day.roomQuantity;
     }
 
@@ -231,6 +360,7 @@ export function BookingItineraryClient({
             <div className="flex flex-col gap-3 sm:flex-row xl:justify-end">
               <SelectShell>
                 <select
+                  disabled={!canCustomize}
                   className="select-base max-w-full sm:max-w-60"
                   value={selectedVehicleId ?? ""}
                   onChange={async (event) => {
@@ -240,10 +370,13 @@ export function BookingItineraryClient({
                     }
 
                     setBusyKey("vehicle");
-                    await changeVehicle({
-                      bookingId: bookingData._id as never,
-                      vehicleId: event.target.value as never,
-                    });
+                    await saveChange(
+                      changeVehicle({
+                        ...access,
+                        bookingId: bookingData._id as never,
+                        vehicleId: event.target.value as never,
+                      }),
+                    );
                     setBusyKey(null);
                   }}
                 >
@@ -260,32 +393,59 @@ export function BookingItineraryClient({
                 onClick={async () => {
                   if (isPreview) {
                     setBusyKey("create-booking");
-                    const nextBookingId = await createBooking({
-                      packageId:
-                        isPreview && previewRequest?.packageId
-                          ? (previewRequest.packageId as never)
+                    setSaveError("");
+                    try {
+                      const guestToken = Array.from(
+                        crypto.getRandomValues(new Uint8Array(32)),
+                        (b) => b.toString(16).padStart(2, "0"),
+                      ).join("");
+                      sessionStorage.setItem(
+                        "booking-access:pending",
+                        guestToken,
+                      );
+                      const nextBookingId = await createBooking({
+                        guestToken,
+                        packageId:
+                          isPreview && previewRequest?.packageId
+                            ? (previewRequest.packageId as never)
+                            : undefined,
+                        vehicleId: selectedVehicleId
+                          ? (selectedVehicleId as never)
                           : undefined,
-                      vehicleId: selectedVehicleId ? (selectedVehicleId as never) : undefined,
-                      customerName: bookingData.customerName,
-                      customerEmail: bookingData.customerEmail,
-                      customerPhone: bookingData.customerPhone,
-                      departureCity: bookingData.departureCity,
-                      destination: bookingData.package.destination,
-                      startDate: bookingData.startDate,
-                      endDate: bookingData.endDate,
-                      adults: bookingData.adults,
-                      children: bookingData.children,
-                      roomType: bookingData.roomType,
-                      travelClass: bookingData.travelClass,
-                      vehicleType: selectedVehicle?.name ?? "",
-                      specialRequests: bookingData.specialRequests,
-                      hotelOverrides: Object.entries(previewOverrides).map(([dayId, override]) => ({
-                        dayId: dayId as never,
-                        hotelId: override.hotelId as never,
-                        roomType: override.roomType,
-                      })),
-                    });
-                    router.push(`/design-trip/${nextBookingId}`);
+                        customerName: bookingData.customerName,
+                        customerEmail: bookingData.customerEmail,
+                        customerPhone: bookingData.customerPhone,
+                        departureCity: bookingData.departureCity,
+                        destination: bookingData.package.destination,
+                        startDate: bookingData.startDate,
+                        endDate: bookingData.endDate,
+                        adults: bookingData.adults,
+                        children: bookingData.children,
+                        roomType: bookingData.roomType,
+                        travelClass: bookingData.travelClass,
+                        vehicleType: selectedVehicle?.name ?? "",
+                        specialRequests: bookingData.specialRequests,
+                        hotelOverrides: Object.entries(previewOverrides).map(
+                          ([dayId, override]) => ({
+                            dayId: dayId as never,
+                            hotelId: override.hotelId as never,
+                            roomType: override.roomType,
+                          }),
+                        ),
+                      });
+                      sessionStorage.setItem(
+                        "booking-access:" + nextBookingId,
+                        guestToken,
+                      );
+                      sessionStorage.removeItem("booking-access:pending");
+                      router.push(`/design-trip/${nextBookingId}`);
+                    } catch {
+                      setSaveError(
+                        "Your booking could not be completed. Allow browser storage and try again, or contact the team.",
+                      );
+                    } finally {
+                      setBusyKey(null);
+                    }
                     return;
                   }
 
@@ -296,7 +456,11 @@ export function BookingItineraryClient({
                   ? busyKey === "create-booking"
                     ? "Creating booking..."
                     : "Book"
-                : bookingData.status === "confirmed" ? "Trip confirmed" : bookingData.status === "cancelled" ? "Booking cancelled" : "Booking requested"}
+                  : bookingData.status === "confirmed"
+                    ? "Trip confirmed"
+                    : bookingData.status === "cancelled"
+                      ? "Booking cancelled"
+                      : "Booking requested"}
               </button>
             </div>
           </div>
@@ -479,7 +643,9 @@ export function BookingItineraryClient({
                         busy={busyKey === `hotel-${day._id}`}
                         onClick={() => setDialogState({ type: "hotel", day })}
                         disabled={
-                          relevantHotels.length === 0 || day.isGenerated
+                          !canCustomize ||
+                          relevantHotels.length === 0 ||
+                          day.isGenerated
                         }
                       />
                       <ActionCard
@@ -489,7 +655,9 @@ export function BookingItineraryClient({
                         buttonLabel="Change Room"
                         busy={busyKey === `room-${day._id}`}
                         onClick={() => setDialogState({ type: "room", day })}
-                        disabled={!day.hotel || day.isGenerated}
+                        disabled={
+                          !canCustomize || !day.hotel || day.isGenerated
+                        }
                       />
                     </div>
 
@@ -508,6 +676,14 @@ export function BookingItineraryClient({
         </div>
       </section>
 
+      {saveError && (
+        <p
+          role="alert"
+          className="rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+        >
+          {saveError}
+        </p>
+      )}
       {busyKey ? (
         <p className="text-sm text-slate-500">Saving customization...</p>
       ) : null}
@@ -535,15 +711,18 @@ export function BookingItineraryClient({
               return;
             }
             setBusyKey(`hotel-${dialogState.day._id}`);
-            await changeHotel({
-              bookingId: bookingData._id as never,
-              dayId: dialogState.day._id as never,
-              hotelId: hotel._id as never,
-              roomType:
-                hotel.roomTypes[0]?.type ??
-                dialogState.day.roomType ??
-                bookingData.roomType,
-            });
+            await saveChange(
+              changeHotel({
+                ...access,
+                bookingId: bookingData._id as never,
+                dayId: dialogState.day._id as never,
+                hotelId: hotel._id as never,
+                roomType:
+                  hotel.roomTypes[0]?.type ??
+                  dialogState.day.roomType ??
+                  bookingData.roomType,
+              }),
+            );
             setBusyKey(null);
             setDialogState(null);
           }}
@@ -552,7 +731,10 @@ export function BookingItineraryClient({
               setPreviewOverrides((current) => ({
                 ...current,
                 [dialogState.day._id]: {
-                  hotelId: current[dialogState.day._id]?.hotelId ?? dialogState.day.hotel?._id ?? "",
+                  hotelId:
+                    current[dialogState.day._id]?.hotelId ??
+                    dialogState.day.hotel?._id ??
+                    "",
                   roomType,
                 },
               }));
@@ -560,11 +742,14 @@ export function BookingItineraryClient({
               return;
             }
             setBusyKey(`room-${dialogState.day._id}`);
-            await changeRoom({
-              bookingId: bookingData._id as never,
-              dayId: dialogState.day._id as never,
-              roomType,
-            });
+            await saveChange(
+              changeRoom({
+                ...access,
+                bookingId: bookingData._id as never,
+                dayId: dialogState.day._id as never,
+                roomType,
+              }),
+            );
             setBusyKey(null);
             setDialogState(null);
           }}
@@ -673,7 +858,11 @@ function CustomizerDialog({
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(15,23,42,0.1),rgba(15,23,42,0.7))]" />
             <div className="absolute inset-x-0 bottom-0 p-6 text-white">
               <div className="mb-3 inline-flex size-12 items-center justify-center rounded-2xl bg-white/18 backdrop-blur">
-                {isHotelDialog ? <Hotel className="size-6" /> : <BedDouble className="size-6" />}
+                {isHotelDialog ? (
+                  <Hotel className="size-6" />
+                ) : (
+                  <BedDouble className="size-6" />
+                )}
               </div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-white/75">
                 {isHotelDialog ? "Change Hotel" : "Change Room"}
@@ -713,7 +902,9 @@ function CustomizerDialog({
                       type="button"
                       className="flex w-full items-start justify-between gap-4 rounded-[22px] border border-slate-200 bg-white px-4 py-4 text-left transition hover:border-primary"
                       onClick={() => void onSelectHotel(hotel)}
-                      disabled={!isPreview && busyKey === `hotel-${dialogState.day._id}`}
+                      disabled={
+                        !isPreview && busyKey === `hotel-${dialogState.day._id}`
+                      }
                     >
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -748,7 +939,9 @@ function CustomizerDialog({
                       type="button"
                       className="flex w-full items-start justify-between gap-4 rounded-[22px] border border-slate-200 bg-white px-4 py-4 text-left transition hover:border-primary"
                       onClick={() => void onSelectRoom(room.type)}
-                      disabled={!isPreview && busyKey === `room-${dialogState.day._id}`}
+                      disabled={
+                        !isPreview && busyKey === `room-${dialogState.day._id}`
+                      }
                     >
                       <div>
                         <p className="font-semibold text-slate-900">

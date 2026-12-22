@@ -1,4 +1,4 @@
-import { query } from "./_generated/server";
+import { adminQuery as query } from "./lib/access";
 
 export const getDashboardData = query({
   args: {},
@@ -10,7 +10,9 @@ export const getDashboardData = query({
       .sort((a, b) => b.createdAt - a.createdAt)
       .slice(0, 5)
       .map((booking: any) => {
-        const pkg = packages.find((item: any) => item._id === booking.packageId);
+        const pkg = packages.find(
+          (item: any) => item._id === booking.packageId,
+        );
         return {
           _id: booking._id,
           customerName: booking.customerName,
@@ -18,15 +20,18 @@ export const getDashboardData = query({
           startDate: booking.startDate,
           endDate: booking.endDate,
           totalPrice: booking.totalPrice,
-          status: booking.status
+          status: booking.status,
         };
       });
 
     return {
       totalBookings: bookings.length,
-      totalRevenue: bookings.reduce((sum: number, booking: any) => sum + booking.totalPrice, 0),
+      totalRevenue: bookings.reduce(
+        (sum: number, booking: any) => sum + booking.totalPrice,
+        0,
+      ),
       activePackages: packages.filter((item: any) => item.isActive).length,
-      recentBookings
+      recentBookings,
     };
-  }
+  },
 });

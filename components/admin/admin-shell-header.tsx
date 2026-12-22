@@ -9,6 +9,9 @@ export function AdminShellHeader({ dateLabel }: { dateLabel: string }) {
   const pathname = usePathname();
   const section = pathname.split("/")[2];
   const titles: Record<string, string> = {
+    accounts: "Accounts",
+    account: "Password & security",
+    workspace: "Assignments",
     packages: "Packages",
     bookings: "Bookings",
     hotels: "Hotels",

@@ -3,22 +3,42 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import {
+  useMutation,
+  useQuery,
+} from "@/components/admin/admin-session-provider";
 import { CalendarDays, CarFront, ImageIcon, MapPinned } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
-import { DEPARTURE_CITIES, DESTINATIONS, TRAVEL_CLASSES } from "@/lib/trip-options";
+import {
+  DEPARTURE_CITIES,
+  DESTINATIONS,
+  TRAVEL_CLASSES,
+} from "@/lib/trip-options";
 import { ItineraryBuilder } from "@/components/admin/itinerary-builder";
 import { AdminField } from "@/components/admin/admin-field";
 import { AdminImageUploader } from "@/components/admin/admin-image-uploader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export function PackageEditor({ packageId }: { packageId?: string }) {
-  const currentPackage = useQuery(api.packages.getById, packageId ? { packageId: packageId as never } : "skip");
+  const currentPackage = useQuery(
+    api.packages.getById,
+    packageId ? { packageId: packageId as never } : "skip",
+  );
 
   if (packageId && !currentPackage) {
-    return <Card className="border-border/70 bg-white p-8 shadow-sm">Loading package...</Card>;
+    return (
+      <Card className="border-border/70 bg-white p-8 shadow-sm">
+        Loading package...
+      </Card>
+    );
   }
 
   const initialValues = currentPackage
@@ -33,7 +53,8 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
         travelClass: currentPackage.travelClass,
         coverImage: currentPackage.coverImage,
         isActive: currentPackage.isActive,
-        defaultVehicleId: (currentPackage.defaultVehicleId as string | undefined) ?? "",
+        defaultVehicleId:
+          (currentPackage.defaultVehicleId as string | undefined) ?? "",
       }
     : {
         title: "",
@@ -49,7 +70,13 @@ export function PackageEditor({ packageId }: { packageId?: string }) {
         defaultVehicleId: "",
       };
 
-  return <PackageEditorForm key={packageId ?? "new"} packageId={packageId} initialValues={initialValues} />;
+  return (
+    <PackageEditorForm
+      key={packageId ?? "new"}
+      packageId={packageId}
+      initialValues={initialValues}
+    />
+  );
 }
 
 function PackageEditorForm({
@@ -72,7 +99,7 @@ function PackageEditorForm({
   };
 }) {
   const router = useRouter();
-  const vehicles = useQuery(api.vehicles.list);
+  const vehicles = useQuery(api.vehicles.listAdmin);
   const createPackage = useMutation(api.packages.create);
   const updatePackage = useMutation(api.packages.update);
   const [form, setForm] = useState(initialValues);
@@ -89,8 +116,9 @@ function PackageEditorForm({
                 {packageId ? "Edit package" : "Create package"}
               </CardTitle>
               <CardDescription className="mt-2 max-w-2xl text-sm leading-6">
-                Configure the sellable package first, then manage its day-wise route, covered places,
-                place images, hotels, room assignments, and included vehicle in the same workflow.
+                Configure the sellable package first, then manage its day-wise
+                route, covered places, place images, hotels, room assignments,
+                and included vehicle in the same workflow.
               </CardDescription>
             </div>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -108,8 +136,9 @@ function PackageEditorForm({
                 icon={<CarFront className="size-4" />}
                 label="Vehicle"
                 value={
-                  vehicles?.find((vehicle: any) => vehicle._id === form.defaultVehicleId)?.name ??
-                  "Select vehicle"
+                  vehicles?.find(
+                    (vehicle: any) => vehicle._id === form.defaultVehicleId,
+                  )?.name ?? "Select vehicle"
                 }
               />
             </div>
@@ -125,13 +154,20 @@ function PackageEditorForm({
 
               const payload = {
                 ...form,
-                defaultVehicleId: form.defaultVehicleId ? (form.defaultVehicleId as never) : undefined,
+                defaultVehicleId: form.defaultVehicleId
+                  ? (form.defaultVehicleId as never)
+                  : undefined,
               };
 
               try {
                 if (packageId) {
-                  await updatePackage({ packageId: packageId as never, ...payload });
-                  setNotice("Package details saved. Day-wise itinerary below stays connected to this package.");
+                  await updatePackage({
+                    packageId: packageId as never,
+                    ...payload,
+                  });
+                  setNotice(
+                    "Package details saved. Day-wise itinerary below stays connected to this package.",
+                  );
                   router.refresh();
                   return;
                 }
@@ -143,31 +179,55 @@ function PackageEditorForm({
               }
             }}
           >
-            <AdminField label="Package title" hint="Public title shown on package cards and itinerary pages.">
+            <AdminField
+              label="Package title"
+              hint="Public title shown on package cards and itinerary pages."
+            >
               <input
                 className="input-base"
                 placeholder="e.g. Astore | Minimarg | Deosai"
                 value={form.title}
-                onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    title: event.target.value,
+                  }))
+                }
                 required
               />
             </AdminField>
 
-            <AdminField label="Package slug" hint="Unique URL-friendly slug used for internal routing and lookup.">
+            <AdminField
+              label="Package slug"
+              hint="Unique URL-friendly slug used for internal routing and lookup."
+            >
               <input
                 className="input-base"
                 placeholder="astore-minimarg-deosai"
                 value={form.slug}
-                onChange={(event) => setForm((current) => ({ ...current, slug: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    slug: event.target.value,
+                  }))
+                }
                 required
               />
             </AdminField>
 
-            <AdminField label="Destination" hint="Primary destination used for package matching.">
+            <AdminField
+              label="Destination"
+              hint="Primary destination used for package matching."
+            >
               <select
                 className="select-base"
                 value={form.destination}
-                onChange={(event) => setForm((current) => ({ ...current, destination: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    destination: event.target.value,
+                  }))
+                }
               >
                 {DESTINATIONS.map((item) => (
                   <option key={item}>{item}</option>
@@ -175,11 +235,19 @@ function PackageEditorForm({
               </select>
             </AdminField>
 
-            <AdminField label="Departure city" hint="Origin city travelers select on the public booking form.">
+            <AdminField
+              label="Departure city"
+              hint="Origin city travelers select on the public booking form."
+            >
               <select
                 className="select-base"
                 value={form.departureCity}
-                onChange={(event) => setForm((current) => ({ ...current, departureCity: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    departureCity: event.target.value,
+                  }))
+                }
               >
                 {DEPARTURE_CITIES.map((item) => (
                   <option key={item}>{item}</option>
@@ -187,45 +255,75 @@ function PackageEditorForm({
               </select>
             </AdminField>
 
-            <AdminField label="Trip duration in days" hint="Number of itinerary day cards that should exist for this package.">
+            <AdminField
+              label="Trip duration in days"
+              hint="Number of itinerary day cards that should exist for this package."
+            >
               <input
                 className="input-base"
                 type="number"
                 min="1"
                 value={form.durationDays}
-                onChange={(event) => setForm((current) => ({ ...current, durationDays: Number(event.target.value) }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    durationDays: Number(event.target.value),
+                  }))
+                }
                 required
               />
             </AdminField>
 
-            <AdminField label="Base package price (PKR)" hint="Per-adult base price before hotel and vehicle adjustments.">
+            <AdminField
+              label="Base package price (PKR)"
+              hint="Per-adult base price before hotel and vehicle adjustments."
+            >
               <input
                 className="input-base"
                 type="number"
                 min="0"
                 value={form.basePrice}
-                onChange={(event) => setForm((current) => ({ ...current, basePrice: Number(event.target.value) }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    basePrice: Number(event.target.value),
+                  }))
+                }
                 required
               />
             </AdminField>
 
-            <AdminField label="Maximum persons" hint="Largest group size this package should match against.">
+            <AdminField
+              label="Maximum persons"
+              hint="Largest group size this package should match against."
+            >
               <input
                 className="input-base"
                 type="number"
                 min="1"
                 value={form.maxPersons}
-                onChange={(event) => setForm((current) => ({ ...current, maxPersons: Number(event.target.value) }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    maxPersons: Number(event.target.value),
+                  }))
+                }
                 required
               />
             </AdminField>
 
-            <AdminField label="Travel class" hint="Booking engine uses this when matching user trip criteria.">
+            <AdminField
+              label="Travel class"
+              hint="Booking engine uses this when matching user trip criteria."
+            >
               <select
                 className="select-base"
                 value={form.travelClass}
                 onChange={(event) =>
-                  setForm((current) => ({ ...current, travelClass: event.target.value as "economy" | "business" }))
+                  setForm((current) => ({
+                    ...current,
+                    travelClass: event.target.value as "economy" | "business",
+                  }))
                 }
               >
                 {TRAVEL_CLASSES.map((item) => (
@@ -236,11 +334,19 @@ function PackageEditorForm({
               </select>
             </AdminField>
 
-            <AdminField label="Included vehicle" hint="Default vehicle pre-selected when a booking is created from this package.">
+            <AdminField
+              label="Included vehicle"
+              hint="Default vehicle pre-selected when a booking is created from this package."
+            >
               <select
                 className="select-base"
                 value={form.defaultVehicleId}
-                onChange={(event) => setForm((current) => ({ ...current, defaultVehicleId: event.target.value }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    defaultVehicleId: event.target.value,
+                  }))
+                }
               >
                 <option value="">No default vehicle</option>
                 {vehicles?.map((vehicle: any) => (
@@ -276,18 +382,33 @@ function PackageEditorForm({
               <input
                 type="checkbox"
                 checked={form.isActive}
-                onChange={(event) => setForm((current) => ({ ...current, isActive: event.target.checked }))}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    isActive: event.target.checked,
+                  }))
+                }
               />
               Package active and available for public trip matching
             </label>
 
             <div className="flex items-center justify-end gap-3 md:col-span-2">
-              {notice ? <p className="mr-auto text-sm text-emerald-700">{notice}</p> : null}
-              <Button type="button" variant="outline" onClick={() => router.push("/admin/packages")}>
+              {notice ? (
+                <p className="mr-auto text-sm text-emerald-700">{notice}</p>
+              ) : null}
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.push("/admin/packages")}
+              >
                 Back to packages
               </Button>
               <Button type="submit" disabled={isSaving}>
-                {isSaving ? "Saving..." : packageId ? "Save package details" : "Create package and continue"}
+                {isSaving
+                  ? "Saving..."
+                  : packageId
+                    ? "Save package details"
+                    : "Create package and continue"}
               </Button>
             </div>
           </form>

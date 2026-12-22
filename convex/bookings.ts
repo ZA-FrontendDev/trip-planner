@@ -1,4 +1,10 @@
 import { mutation, query } from "./_generated/server";
+import {
+  adminQuery,
+  adminMutation,
+  requireBookingAccess,
+  digest,
+} from "./lib/access";
 import { v } from "convex/values";
 
 import {
@@ -9,11 +15,12 @@ import {
   ensureStoredPackageItinerary,
   getAvailabilityHints as getTripAvailabilityHints,
   resolveMatchingPackage,
-  resolveSelectedVehicle
+  resolveSelectedVehicle,
 } from "./lib/trip";
 
 export const create = mutation({
   args: {
+    guestToken: v.string(),
     packageId: v.optional(v.id("packages")),
     vehicleId: v.optional(v.id("vehicles")),
     customerName: v.string(),
@@ -34,12 +41,14 @@ export const create = mutation({
         v.object({
           dayId: v.id("itineraryDays"),
           hotelId: v.id("hotels"),
-          roomType: v.string()
-        })
-      )
-    )
+          roomType: v.string(),
+        }),
+      ),
+    ),
   },
   handler: async (ctx, args) => {
+    if (!/^[a-f0-9]{64}$/.test(args.guestToken))
+      throw new Error("Invalid booking access token.");
     const durationDays = calculateDurationDays(args.startDate, args.endDate);
     const totalPersons = args.adults + args.children;
     const matchedPackage = args.packageId
@@ -49,11 +58,13 @@ export const create = mutation({
           departureCity: args.departureCity,
           durationDays,
           travelClass: args.travelClass,
-          totalPersons
+          totalPersons,
         });
 
     if (!matchedPackage || !matchedPackage.isActive) {
-      throw new Error("No active package matches the selected trip criteria yet.");
+      throw new Error(
+        "No active package matches the selected trip criteria yet.",
+      );
     }
 
     await ensureStoredPackageItinerary(ctx, matchedPackage, args.startDate);
@@ -62,12 +73,13 @@ export const create = mutation({
       ctx,
       matchedPackage,
       totalPersons,
-      args.vehicleType
+      args.vehicleType,
     );
     const finalVehicleId = args.vehicleId ?? selectedVehicle?._id;
     const initialOverrides = args.hotelOverrides ?? [];
 
     const bookingId = await ctx.db.insert("bookings", {
+      guestAccessHash: await digest(args.guestToken),
       packageId: matchedPackage._id,
       vehicleId: finalVehicleId,
       customerName: args.customerName,
@@ -85,17 +97,19 @@ export const create = mutation({
       status: "pending",
       createdAt: Date.now(),
       images: [],
-      hotelOverrides: initialOverrides
+      hotelOverrides: initialOverrides,
     });
 
     const booking = await ctx.db.get(bookingId);
-    const totalPrice = booking ? await calculateBookingTotal(ctx, booking, matchedPackage) : 0;
+    const totalPrice = booking
+      ? await calculateBookingTotal(ctx, booking, matchedPackage)
+      : 0;
     await ctx.db.patch(bookingId, {
-      totalPrice
+      totalPrice,
     });
 
     return bookingId;
-  }
+  },
 });
 
 export const previewItinerary = query({
@@ -113,11 +127,11 @@ export const previewItinerary = query({
     roomType: v.string(),
     travelClass: v.string(),
     vehicleType: v.string(),
-    specialRequests: v.string()
+    specialRequests: v.string(),
   },
   handler: async (ctx, args) => {
     return await buildPreviewItinerary(ctx, args);
-  }
+  },
 });
 
 export const getAvailabilityHints = query({
@@ -128,7 +142,7 @@ export const getAvailabilityHints = query({
     endDate: v.string(),
     adults: v.number(),
     children: v.number(),
-    travelClass: v.string()
+    travelClass: v.string(),
   },
   handler: async (ctx, args) => {
     return await getTripAvailabilityHints(ctx, {
@@ -136,24 +150,35 @@ export const getAvailabilityHints = query({
       departureCity: args.departureCity,
       durationDays: calculateDurationDays(args.startDate, args.endDate),
       travelClass: args.travelClass,
-      totalPersons: args.adults + args.children
+      totalPersons: args.adults + args.children,
     });
-  }
+  },
 });
 
 export const getItinerary = query({
   args: {
-    bookingId: v.id("bookings")
+    guestToken: v.optional(v.string()),
+    sessionToken: v.optional(v.string()),
+    bookingId: v.id("bookings"),
   },
   handler: async (ctx, args) => {
-    return await buildBookingItinerary(ctx, args.bookingId);
-  }
+    await requireBookingAccess(
+      ctx,
+      args.bookingId,
+      args.guestToken,
+      args.sessionToken,
+    );
+    const itinerary = await buildBookingItinerary(ctx, args.bookingId);
+    if (!itinerary) return null;
+    const { guestAccessHash: _access, driverId: _driver, ...safe } = itinerary;
+    return safe;
+  },
 });
 
-export const listAdmin = query({
+export const listAdmin = adminQuery({
   args: {
     status: v.optional(v.string()),
-    destination: v.optional(v.string())
+    destination: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const bookings = await ctx.db.query("bookings").collect();
@@ -161,66 +186,101 @@ export const listAdmin = query({
 
     return bookings
       .map((booking: any) => {
-        const pkg = packages.find((item: any) => item._id === booking.packageId);
+        const pkg = packages.find(
+          (item: any) => item._id === booking.packageId,
+        );
         return {
           ...booking,
           destination: pkg?.destination ?? "",
-          packageTitle: pkg?.title ?? ""
+          packageTitle: pkg?.title ?? "",
         };
       })
-      .filter((booking: any) => (args.status ? booking.status === args.status : true))
       .filter((booking: any) =>
-        args.destination ? booking.destination.toLowerCase().includes(args.destination.toLowerCase()) : true
+        args.status ? booking.status === args.status : true,
+      )
+      .filter((booking: any) =>
+        args.destination
+          ? booking.destination
+              .toLowerCase()
+              .includes(args.destination.toLowerCase())
+          : true,
       )
       .sort((a, b) => b.createdAt - a.createdAt);
-  }
+  },
 });
 
-export const updateStatus = mutation({
+export const updateStatus = adminMutation({
   args: {
     bookingId: v.id("bookings"),
-    status: v.union(v.literal("pending"), v.literal("confirmed"), v.literal("cancelled"))
+    status: v.union(
+      v.literal("pending"),
+      v.literal("confirmed"),
+      v.literal("cancelled"),
+    ),
   },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.bookingId, {
-      status: args.status
+      status: args.status,
     });
     return args.bookingId;
-  }
+  },
 });
 
-export const updateAssets = mutation({
+export const updateAssets = adminMutation({
   args: {
     bookingId: v.id("bookings"),
-    images: v.array(v.string())
+    images: v.array(v.string()),
   },
   handler: async (ctx, args) => {
     await ctx.db.patch(args.bookingId, {
-      images: args.images
+      images: args.images,
     });
     return args.bookingId;
-  }
+  },
+});
+
+export const replaceGuestAccess = adminMutation({
+  args: { bookingId: v.id("bookings"), tokenHash: v.string() },
+  handler: async (ctx, { bookingId, tokenHash }) => {
+    if (!/^[a-f0-9]{64}$/.test(tokenHash) || !(await ctx.db.get(bookingId)))
+      throw new Error("Booking unavailable.");
+    await ctx.db.patch(bookingId, { guestAccessHash: tokenHash });
+  },
 });
 
 export const changeHotel = mutation({
   args: {
+    guestToken: v.optional(v.string()),
+    sessionToken: v.optional(v.string()),
     bookingId: v.id("bookings"),
     dayId: v.id("itineraryDays"),
     hotelId: v.id("hotels"),
-    roomType: v.string()
+    roomType: v.string(),
   },
   handler: async (ctx, args) => {
+    const authorized = await requireBookingAccess(
+      ctx,
+      args.bookingId,
+      args.guestToken,
+      args.sessionToken,
+    );
+    if (!args.sessionToken && authorized.status !== "pending")
+      throw new Error(
+        "Contact support to change a confirmed or cancelled booking.",
+      );
     const booking = await ctx.db.get(args.bookingId);
     if (!booking) {
       throw new Error("Booking not found.");
     }
 
     const overrides = [...booking.hotelOverrides];
-    const existingIndex = overrides.findIndex((item: any) => item.dayId === args.dayId);
+    const existingIndex = overrides.findIndex(
+      (item: any) => item.dayId === args.dayId,
+    );
     const nextOverride = {
       dayId: args.dayId,
       hotelId: args.hotelId,
-      roomType: args.roomType
+      roomType: args.roomType,
     };
 
     if (existingIndex >= 0) {
@@ -231,43 +291,57 @@ export const changeHotel = mutation({
 
     const nextBooking = {
       ...booking,
-      hotelOverrides: overrides
+      hotelOverrides: overrides,
     };
     const totalPrice = await calculateBookingTotal(ctx, nextBooking);
     await ctx.db.patch(args.bookingId, {
       hotelOverrides: overrides,
-      totalPrice
+      totalPrice,
     });
     return args.bookingId;
-  }
+  },
 });
 
 export const changeRoom = mutation({
   args: {
+    guestToken: v.optional(v.string()),
+    sessionToken: v.optional(v.string()),
     bookingId: v.id("bookings"),
     dayId: v.id("itineraryDays"),
-    roomType: v.string()
+    roomType: v.string(),
   },
   handler: async (ctx, args) => {
+    const authorized = await requireBookingAccess(
+      ctx,
+      args.bookingId,
+      args.guestToken,
+      args.sessionToken,
+    );
+    if (!args.sessionToken && authorized.status !== "pending")
+      throw new Error(
+        "Contact support to change a confirmed or cancelled booking.",
+      );
     const booking = await ctx.db.get(args.bookingId);
     if (!booking) {
       throw new Error("Booking not found.");
     }
 
-    const itineraryAssignment = (await ctx.db.query("itineraryHotels").collect()).find(
-      (assignment: any) => assignment.itineraryDayId === args.dayId
-    );
+    const itineraryAssignment = (
+      await ctx.db.query("itineraryHotels").collect()
+    ).find((assignment: any) => assignment.itineraryDayId === args.dayId);
 
     if (!itineraryAssignment) {
       throw new Error("No itinerary hotel assignment exists for this day.");
     }
 
     const overrides = [...booking.hotelOverrides];
-    const existingIndex = overrides.findIndex((item: any) => item.dayId === args.dayId);
+    const existingIndex = overrides.findIndex(
+      (item: any) => item.dayId === args.dayId,
+    );
     const nextOverride = {
       dayId: args.dayId,
       hotelId: overrides[existingIndex]?.hotelId ?? itineraryAssignment.hotelId,
-      roomType: args.roomType
+      roomType: args.roomType,
     };
 
     if (existingIndex >= 0) {
@@ -278,23 +352,35 @@ export const changeRoom = mutation({
 
     const nextBooking = {
       ...booking,
-      hotelOverrides: overrides
+      hotelOverrides: overrides,
     };
     const totalPrice = await calculateBookingTotal(ctx, nextBooking);
     await ctx.db.patch(args.bookingId, {
       hotelOverrides: overrides,
-      totalPrice
+      totalPrice,
     });
     return args.bookingId;
-  }
+  },
 });
 
 export const changeVehicle = mutation({
   args: {
+    guestToken: v.optional(v.string()),
+    sessionToken: v.optional(v.string()),
     bookingId: v.id("bookings"),
-    vehicleId: v.id("vehicles")
+    vehicleId: v.id("vehicles"),
   },
   handler: async (ctx, args) => {
+    const authorized = await requireBookingAccess(
+      ctx,
+      args.bookingId,
+      args.guestToken,
+      args.sessionToken,
+    );
+    if (!args.sessionToken && authorized.status !== "pending")
+      throw new Error(
+        "Contact support to change a confirmed or cancelled booking.",
+      );
     const booking = await ctx.db.get(args.bookingId);
     if (!booking) {
       throw new Error("Booking not found.");
@@ -302,13 +388,13 @@ export const changeVehicle = mutation({
 
     const nextBooking = {
       ...booking,
-      vehicleId: args.vehicleId
+      vehicleId: args.vehicleId,
     };
     const totalPrice = await calculateBookingTotal(ctx, nextBooking);
     await ctx.db.patch(args.bookingId, {
       vehicleId: args.vehicleId,
-      totalPrice
+      totalPrice,
     });
     return args.bookingId;
-  }
+  },
 });

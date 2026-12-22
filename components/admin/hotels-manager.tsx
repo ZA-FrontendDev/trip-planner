@@ -2,17 +2,27 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
+import {
+  useMutation,
+  useQuery,
+} from "@/components/admin/admin-session-provider";
 
 import { api } from "@/convex/_generated/api";
 import { AdminField } from "@/components/admin/admin-field";
 import { AdminImageUploader } from "@/components/admin/admin-image-uploader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 export function HotelsManager() {
-  const hotels = useQuery(api.hotels.list);
+  const hotels = useQuery(api.hotels.listAdmin);
   const save = useMutation(api.hotels.save);
   const [form, setForm] = useState({
     name: "",
@@ -22,7 +32,7 @@ export function HotelsManager() {
     isVerified: true,
     images: [] as string[],
     amenities: "",
-    roomTypes: "Standard Room|5000|2"
+    roomTypes: "Standard Room|5000|2",
   });
 
   return (
@@ -43,15 +53,20 @@ export function HotelsManager() {
                 pricePerNight: form.pricePerNight,
                 isVerified: form.isVerified,
                 images: form.images,
-                amenities: form.amenities.split(",").map((item) => item.trim()).filter(Boolean),
+                amenities: form.amenities
+                  .split(",")
+                  .map((item) => item.trim())
+                  .filter(Boolean),
                 roomTypes: form.roomTypes.split("\n").map((line) => {
-                  const [type, pricePerNight, capacity] = line.split("|").map((item) => item.trim());
+                  const [type, pricePerNight, capacity] = line
+                    .split("|")
+                    .map((item) => item.trim());
                   return {
                     type,
                     pricePerNight: Number(pricePerNight),
-                    capacity: Number(capacity)
+                    capacity: Number(capacity),
                   };
-                })
+                }),
               });
               setForm({
                 name: "",
@@ -61,24 +76,81 @@ export function HotelsManager() {
                 isVerified: true,
                 images: [],
                 amenities: "",
-                roomTypes: "Standard Room|5000|2"
+                roomTypes: "Standard Room|5000|2",
               });
             }}
           >
-            <AdminField label="Hotel name" hint="Enter the display name used in admin and trip itineraries.">
-              <input className="input-base" placeholder="e.g. Naran Retreat" value={form.name} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} required />
+            <AdminField
+              label="Hotel name"
+              hint="Enter the display name used in admin and trip itineraries."
+            >
+              <input
+                className="input-base"
+                placeholder="e.g. Naran Retreat"
+                value={form.name}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    name: event.target.value,
+                  }))
+                }
+                required
+              />
             </AdminField>
 
-            <AdminField label="Hotel location" hint="Enter the city or area where this hotel is located.">
-              <input className="input-base" placeholder="e.g. Naran" value={form.location} onChange={(event) => setForm((current) => ({ ...current, location: event.target.value }))} required />
+            <AdminField
+              label="Hotel location"
+              hint="Enter the city or area where this hotel is located."
+            >
+              <input
+                className="input-base"
+                placeholder="e.g. Naran"
+                value={form.location}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    location: event.target.value,
+                  }))
+                }
+                required
+              />
             </AdminField>
 
-            <AdminField label="Star rating" hint="Set the hotel quality rating from 1 to 5 stars.">
-              <input className="input-base" type="number" min="1" max="5" value={form.stars} onChange={(event) => setForm((current) => ({ ...current, stars: Number(event.target.value) }))} />
+            <AdminField
+              label="Star rating"
+              hint="Set the hotel quality rating from 1 to 5 stars."
+            >
+              <input
+                className="input-base"
+                type="number"
+                min="1"
+                max="5"
+                value={form.stars}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    stars: Number(event.target.value),
+                  }))
+                }
+              />
             </AdminField>
 
-            <AdminField label="Base nightly price" hint="Enter the default price per night in PKR.">
-              <input className="input-base" type="number" min="0" value={form.pricePerNight} onChange={(event) => setForm((current) => ({ ...current, pricePerNight: Number(event.target.value) }))} />
+            <AdminField
+              label="Base nightly price"
+              hint="Enter the default price per night in PKR."
+            >
+              <input
+                className="input-base"
+                type="number"
+                min="0"
+                value={form.pricePerNight}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    pricePerNight: Number(event.target.value),
+                  }))
+                }
+              />
             </AdminField>
 
             <div className="md:col-span-2">
@@ -87,21 +159,58 @@ export function HotelsManager() {
                 hint="Upload hotel photos. These images will be stored and reused across admin and frontend views."
                 category="hotel"
                 images={form.images}
-                onChange={(images) => setForm((current) => ({ ...current, images }))}
+                onChange={(images) =>
+                  setForm((current) => ({ ...current, images }))
+                }
               />
             </div>
 
-            <AdminField label="Amenities" hint="Enter amenities as a comma-separated list, for example Breakfast, Parking, Mountain view.">
-              <textarea className="textarea-base min-h-24" placeholder="Breakfast, Parking, Mountain view" value={form.amenities} onChange={(event) => setForm((current) => ({ ...current, amenities: event.target.value }))} />
+            <AdminField
+              label="Amenities"
+              hint="Enter amenities as a comma-separated list, for example Breakfast, Parking, Mountain view."
+            >
+              <textarea
+                className="textarea-base min-h-24"
+                placeholder="Breakfast, Parking, Mountain view"
+                value={form.amenities}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    amenities: event.target.value,
+                  }))
+                }
+              />
             </AdminField>
 
-            <AdminField label="Room types" hint="Add one room type per line using the format Type|Price|Capacity.">
-              <textarea className="textarea-base min-h-24" placeholder="Deluxe Double|9200|2" value={form.roomTypes} onChange={(event) => setForm((current) => ({ ...current, roomTypes: event.target.value }))} />
+            <AdminField
+              label="Room types"
+              hint="Add one room type per line using the format Type|Price|Capacity."
+            >
+              <textarea
+                className="textarea-base min-h-24"
+                placeholder="Deluxe Double|9200|2"
+                value={form.roomTypes}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    roomTypes: event.target.value,
+                  }))
+                }
+              />
             </AdminField>
 
             <div className="md:col-span-2 flex items-center justify-between gap-4 rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3">
               <label className="flex items-center gap-2 text-sm text-slate-700">
-                <input type="checkbox" checked={form.isVerified} onChange={(event) => setForm((current) => ({ ...current, isVerified: event.target.checked }))} />
+                <input
+                  type="checkbox"
+                  checked={form.isVerified}
+                  onChange={(event) =>
+                    setForm((current) => ({
+                      ...current,
+                      isVerified: event.target.checked,
+                    }))
+                  }
+                />
                 Mark this hotel as verified
               </label>
               <Button type="submit">Save hotel</Button>
@@ -128,7 +237,13 @@ export function HotelsManager() {
                   <TableCell>
                     {hotel.images?.[0] ? (
                       <div className="relative h-14 w-20 overflow-hidden rounded-xl border border-slate-200">
-                        <Image src={hotel.images[0]} alt={hotel.name} fill className="object-cover" unoptimized />
+                        <Image
+                          src={hotel.images[0]}
+                          alt={hotel.name}
+                          fill
+                          className="object-cover"
+                          unoptimized
+                        />
                       </div>
                     ) : (
                       <div className="flex h-14 w-20 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-400">

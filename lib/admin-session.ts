@@ -1,66 +1,37 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { api } from "@/convex/_generated/api";
+import { getConvexServerClient } from "@/lib/convex-server";
 
 export const ADMIN_SESSION_COOKIE = "tripplanner_admin_session";
-
-type AdminSessionPayload = {
-  username: string;
-  name: string;
-  role: string;
-  exp: number;
-};
-
-function getSessionSecret() {
-  return process.env.ADMIN_SESSION_SECRET ?? "tripplanner-admin-session-secret";
-}
-
-function toBase64Url(value: string) {
-  return Buffer.from(value).toString("base64url");
-}
-
-function fromBase64Url(value: string) {
-  return Buffer.from(value, "base64url").toString("utf8");
-}
-
-export function hashAdminPassword(password: string) {
-  return createHash("sha256").update(password).digest("hex");
-}
-
-export function createAdminSessionToken(session: Omit<AdminSessionPayload, "exp">) {
-  const payload: AdminSessionPayload = {
-    ...session,
-    exp: Date.now() + 1000 * 60 * 60 * 24 * 7
-  };
-  const encodedPayload = toBase64Url(JSON.stringify(payload));
-  const signature = createHmac("sha256", getSessionSecret()).update(encodedPayload).digest("base64url");
-  return `${encodedPayload}.${signature}`;
-}
-
-export function verifyAdminSessionToken(token: string | undefined) {
-  if (!token) {
-    return null;
-  }
-
-  const [encodedPayload, signature] = token.split(".");
-  if (!encodedPayload || !signature) {
-    return null;
-  }
-
-  const expectedSignature = createHmac("sha256", getSessionSecret()).update(encodedPayload).digest("base64url");
-  const isValid =
-    signature.length === expectedSignature.length &&
-    timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSignature));
-
-  if (!isValid) {
-    return null;
-  }
-
+export const getAdminSession = cache(async () => {
+  const token = (await cookies()).get(ADMIN_SESSION_COOKIE)?.value;
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   try {
-    const payload = JSON.parse(fromBase64Url(encodedPayload)) as AdminSessionPayload;
-    if (payload.exp < Date.now()) {
-      return null;
-    }
-    return payload;
+    const account = await getConvexServerClient().query(api.adminAuth.me, {
+      sessionToken: token,
+    });
+    return { token, account };
   } catch {
     return null;
   }
+});
+export async function requireAdminSession() {
+  const session = await getAdminSession();
+  if (!session) redirect("/admin/login?error=Please sign in to continue.");
+  return session;
+}
+export async function requireSuperAdminPage() {
+  const session = await requireAdminSession();
+  if (session.account.role !== "superadmin") redirect("/admin/workspace");
+  return session;
+}
+export function isSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  return (
+    (!origin || origin === new URL(request.url).origin) &&
+    request.headers.get("sec-fetch-site") !== "cross-site"
+  );
 }

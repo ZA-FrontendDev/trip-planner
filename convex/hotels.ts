@@ -1,23 +1,24 @@
-import { mutation, query } from "./_generated/server";
+import { query } from "./_generated/server";
+import { adminQuery, adminMutation } from "./lib/access";
 import { v } from "convex/values";
 
 export const list = query({
   args: {},
   handler: async (ctx) => {
     return await ctx.db.query("hotels").collect();
-  }
+  },
 });
 
 export const getById = query({
   args: {
-    hotelId: v.id("hotels")
+    hotelId: v.id("hotels"),
   },
   handler: async (ctx, args) => {
     return await ctx.db.get(args.hotelId);
-  }
+  },
 });
 
-export const save = mutation({
+export const save = adminMutation({
   args: {
     hotelId: v.optional(v.id("hotels")),
     name: v.string(),
@@ -31,9 +32,9 @@ export const save = mutation({
       v.object({
         type: v.string(),
         pricePerNight: v.number(),
-        capacity: v.number()
-      })
-    )
+        capacity: v.number(),
+      }),
+    ),
   },
   handler: async (ctx, { hotelId, ...fields }) => {
     if (hotelId) {
@@ -41,5 +42,10 @@ export const save = mutation({
       return hotelId;
     }
     return await ctx.db.insert("hotels", fields);
-  }
+  },
+});
+
+export const listAdmin = adminQuery({
+  args: {},
+  handler: async (ctx) => await ctx.db.query("hotels").collect(),
 });

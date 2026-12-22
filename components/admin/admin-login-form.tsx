@@ -32,6 +32,7 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
           const result = (await response.json()) as {
             success: boolean;
             error?: string;
+            redirect?: string;
           };
 
           if (!response.ok || !result.success) {
@@ -39,7 +40,11 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
             return;
           }
 
-          router.push("/admin");
+          router.push(
+            result.redirect === "/admin/workspace"
+              ? "/admin/workspace"
+              : "/admin",
+          );
           router.refresh();
         } catch {
           setError("Unable to sign in right now. Please try again.");
@@ -111,6 +116,12 @@ export function AdminLoginForm({ initialError }: { initialError?: string }) {
         {isSubmitting ? "Signing in..." : "Sign in to your workspace"}
         <ArrowRight className="size-4" />
       </button>
+      <a
+        href="/admin/forgot-password"
+        className="block text-center text-sm text-primary underline"
+      >
+        Forgot your password?
+      </a>
     </form>
   );
 }

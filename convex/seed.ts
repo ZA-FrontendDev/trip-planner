@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 
-import { mutation } from "./_generated/server";
+import { internalMutation as mutation } from "./_generated/server";
 import { resolvePlaceImage } from "./lib/place_images";
 
 const vehicleDefinitions = [
@@ -260,7 +260,15 @@ const packageDefinitions = [
     defaultVehicleName: "Honda BRV",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Naran", "Astore", "Minimarg", "Deosai"],
-    overnightPlan: ["Naran", "Astore", "Minimarg", "Deosai", "Astore", "Naran", "Islamabad"],
+    overnightPlan: [
+      "Naran",
+      "Astore",
+      "Minimarg",
+      "Deosai",
+      "Astore",
+      "Naran",
+      "Islamabad",
+    ],
   },
   {
     title: "Astore | Rama Meadows | Tarishing",
@@ -292,7 +300,14 @@ const packageDefinitions = [
     defaultVehicleName: "Land Cruiser",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Astore", "Deosai", "Rama Lake"],
-    overnightPlan: ["Islamabad", "Naran", "Astore", "Deosai", "Astore", "Lahore"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Astore",
+      "Deosai",
+      "Astore",
+      "Lahore",
+    ],
   },
   {
     title: "Hunza | Attabad | Passu",
@@ -324,7 +339,16 @@ const packageDefinitions = [
     defaultVehicleName: "Coaster",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Hunza", "Eagle's Nest", "Khunjerab"],
-    overnightPlan: ["Islamabad", "Naran", "Hunza", "Hunza", "Hunza", "Hunza", "Islamabad", "Karachi"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Hunza",
+      "Hunza",
+      "Hunza",
+      "Hunza",
+      "Islamabad",
+      "Karachi",
+    ],
   },
   {
     title: "Hunza | Hopper | Nagar",
@@ -340,7 +364,15 @@ const packageDefinitions = [
     defaultVehicleName: "Hiace",
     preferredRoomType: "Standard",
     routeStops: ["Islamabad", "Naran", "Hunza", "Hopper Glacier", "Nagar"],
-    overnightPlan: ["Islamabad", "Naran", "Hunza", "Hunza", "Hunza", "Islamabad", "Lahore"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Hunza",
+      "Hunza",
+      "Hunza",
+      "Islamabad",
+      "Lahore",
+    ],
   },
   {
     title: "Skardu | Shangrila | Shigar",
@@ -372,7 +404,15 @@ const packageDefinitions = [
     defaultVehicleName: "Land Cruiser",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Skardu", "Basho Valley", "Khaplu"],
-    overnightPlan: ["Islamabad", "Naran", "Skardu", "Khaplu", "Skardu", "Islamabad", "Lahore"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Skardu",
+      "Khaplu",
+      "Skardu",
+      "Islamabad",
+      "Lahore",
+    ],
   },
   {
     title: "Skardu | Deosai | Satpara",
@@ -388,7 +428,17 @@ const packageDefinitions = [
     defaultVehicleName: "Coaster",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Skardu", "Deosai", "Satpara Lake"],
-    overnightPlan: ["Islamabad", "Naran", "Skardu", "Deosai", "Skardu", "Skardu", "Naran", "Islamabad", "Karachi"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Skardu",
+      "Deosai",
+      "Skardu",
+      "Skardu",
+      "Naran",
+      "Islamabad",
+      "Karachi",
+    ],
   },
   {
     title: "Naran | Saif ul Malook | Babusar",
@@ -436,7 +486,14 @@ const packageDefinitions = [
     defaultVehicleName: "Land Cruiser",
     preferredRoomType: "Deluxe",
     routeStops: ["Naran", "Astore", "Minimarg", "Domel", "Rainbow Lake"],
-    overnightPlan: ["Naran", "Astore", "Minimarg", "Minimarg", "Astore", "Islamabad"],
+    overnightPlan: [
+      "Naran",
+      "Astore",
+      "Minimarg",
+      "Minimarg",
+      "Astore",
+      "Islamabad",
+    ],
   },
   {
     title: "Minimarg | Burzil | Meadow Camp",
@@ -452,7 +509,15 @@ const packageDefinitions = [
     defaultVehicleName: "Coaster",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Astore", "Minimarg", "Burzil"],
-    overnightPlan: ["Islamabad", "Naran", "Astore", "Minimarg", "Minimarg", "Islamabad", "Karachi"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Astore",
+      "Minimarg",
+      "Minimarg",
+      "Islamabad",
+      "Karachi",
+    ],
   },
   {
     title: "Deosai | Sheosar | Bara Pani",
@@ -484,7 +549,14 @@ const packageDefinitions = [
     defaultVehicleName: "Land Cruiser",
     preferredRoomType: "Deluxe Double",
     routeStops: ["Islamabad", "Naran", "Astore", "Deosai", "Sheosar Lake"],
-    overnightPlan: ["Islamabad", "Naran", "Astore", "Deosai", "Astore", "Lahore"],
+    overnightPlan: [
+      "Islamabad",
+      "Naran",
+      "Astore",
+      "Deosai",
+      "Astore",
+      "Lahore",
+    ],
   },
 ] as const;
 
@@ -508,10 +580,12 @@ function createPlacesCovered(
   overnightLocation: string,
   routeStop: string,
 ) {
-  return uniqueStops([previousStop, routeStop, overnightLocation]).map((name) => ({
-    name,
-    image: resolvePlaceImage(name, coverImage),
-  }));
+  return uniqueStops([previousStop, routeStop, overnightLocation]).map(
+    (name) => ({
+      name,
+      image: resolvePlaceImage(name, coverImage),
+    }),
+  );
 }
 
 function createDayTitle(
@@ -549,11 +623,13 @@ function createDayDescription(
   }
 
   if (previousStop === overnightLocation) {
-    const scenicPoint = routeStops[(dayNumber - 1) % routeStops.length] ?? overnightLocation;
+    const scenicPoint =
+      routeStops[(dayNumber - 1) % routeStops.length] ?? overnightLocation;
     return `A relaxed exploration day around ${overnightLocation} with guided sightseeing, scenic pauses near ${scenicPoint}, and flexible free time for the group.`;
   }
 
-  const scenicPoint = routeStops[dayNumber % routeStops.length] ?? overnightLocation;
+  const scenicPoint =
+    routeStops[dayNumber % routeStops.length] ?? overnightLocation;
   return `Road journey from ${previousStop} to ${overnightLocation} with curated stops around ${scenicPoint}, photography breaks, and managed check-in on arrival.`;
 }
 
@@ -563,12 +639,16 @@ function createItineraryDays(definition: (typeof packageDefinitions)[number]) {
     const previousStop =
       dayNumber === 1
         ? definition.departureCity
-        : definition.overnightPlan[dayNumber - 2] ?? definition.destination;
+        : (definition.overnightPlan[dayNumber - 2] ?? definition.destination);
     const overnightLocation =
       definition.overnightPlan[index] ??
-      (dayNumber === definition.durationDays ? definition.departureCity : definition.destination);
+      (dayNumber === definition.durationDays
+        ? definition.departureCity
+        : definition.destination);
     const routeStop =
-      definition.routeStops[Math.min(index, definition.routeStops.length - 1)] ?? definition.destination;
+      definition.routeStops[
+        Math.min(index, definition.routeStops.length - 1)
+      ] ?? definition.destination;
 
     return {
       dayNumber,
@@ -638,12 +718,13 @@ export const seedDemoData = mutation({
     const existingPackages = await ctx.db.query("packages").collect();
     const existingDays = await ctx.db.query("itineraryDays").collect();
     const existingAssignments = await ctx.db.query("itineraryHotels").collect();
-    const existingAdmins = await ctx.db.query("admins").collect();
 
     const vehicleIdByName = new Map<string, any>();
     for (const definition of vehicleDefinitions) {
       const vehicleRecord = createVehicleRecord(definition);
-      const existing = existingVehicles.find((item: any) => item.name === definition.name);
+      const existing = existingVehicles.find(
+        (item: any) => item.name === definition.name,
+      );
       if (existing) {
         await ctx.db.patch(existing._id, vehicleRecord);
         vehicleIdByName.set(definition.name, existing._id);
@@ -656,11 +737,16 @@ export const seedDemoData = mutation({
     const hotelIdByLocation = new Map<string, any>();
     for (const definition of hotelDefinitions) {
       const hotelRecord = createHotelRecord(definition);
-      const existing = existingHotels.find((item: any) => item.name === definition.name);
+      const existing = existingHotels.find(
+        (item: any) => item.name === definition.name,
+      );
       if (existing) {
         await ctx.db.patch(existing._id, hotelRecord);
         if (!hotelIdByLocation.has(normalizeKey(definition.location))) {
-          hotelIdByLocation.set(normalizeKey(definition.location), existing._id);
+          hotelIdByLocation.set(
+            normalizeKey(definition.location),
+            existing._id,
+          );
         }
       } else {
         const hotelId = await ctx.db.insert("hotels", hotelRecord);
@@ -671,7 +757,9 @@ export const seedDemoData = mutation({
     }
 
     for (const definition of packageDefinitions) {
-      const existing = existingPackages.find((item: any) => item.slug === definition.slug);
+      const existing = existingPackages.find(
+        (item: any) => item.slug === definition.slug,
+      );
       const packageRecord = {
         title: definition.title,
         slug: definition.slug,
@@ -694,7 +782,8 @@ export const seedDemoData = mutation({
       const generatedDays = createItineraryDays(definition);
       for (const day of generatedDays) {
         const existingDay = existingDays.find(
-          (item: any) => item.packageId === packageId && item.dayNumber === day.dayNumber,
+          (item: any) =>
+            item.packageId === packageId && item.dayNumber === day.dayNumber,
         );
         const itineraryDayId = existingDay
           ? (await ctx.db.patch(existingDay._id, {
@@ -726,10 +815,13 @@ export const seedDemoData = mutation({
           hotelIdByLocation.get(normalizeKey(definition.destination)) ??
           hotelIdByLocation.get(normalizeKey("Islamabad"));
         const hotelDefinition = hotelDefinitions.find(
-          (item) => normalizeKey(item.location) === normalizeKey(day.overnightLocation),
+          (item) =>
+            normalizeKey(item.location) === normalizeKey(day.overnightLocation),
         );
         const roomType =
-          hotelDefinition?.roomTypes.find((item) => item.type === definition.preferredRoomType)?.type ??
+          hotelDefinition?.roomTypes.find(
+            (item) => item.type === definition.preferredRoomType,
+          )?.type ??
           hotelDefinition?.roomTypes[0]?.type ??
           "Standard";
         const quantity = definition.maxPersons > 10 ? 2 : 1;
@@ -755,33 +847,6 @@ export const seedDemoData = mutation({
           }
         }
       }
-    }
-
-    const adminDefinition = {
-      username: "admin",
-      passwordHash:
-        "a9df5480488bcd2ab0041eb1d0bbb88354ecd44a674e6b4ccfd6f8816f3befcf",
-      email: "admin@tripplanner.pk",
-      name: "Zain Admin",
-      role: "superadmin" as const,
-      isActive: true,
-      createdAt: Date.now(),
-    };
-    const existingAdmin = existingAdmins.find(
-      (item: any) =>
-        item.username === adminDefinition.username || item.email === adminDefinition.email,
-    );
-
-    if (existingAdmin) {
-      await ctx.db.patch(existingAdmin._id, {
-        // Preserve account changes, especially an operator-reset password.
-        username: existingAdmin.username ?? adminDefinition.username,
-        passwordHash: existingAdmin.passwordHash ?? adminDefinition.passwordHash,
-        isActive: existingAdmin.isActive ?? adminDefinition.isActive,
-        createdAt: existingAdmin.createdAt ?? adminDefinition.createdAt,
-      });
-    } else {
-      await ctx.db.insert("admins", adminDefinition);
     }
 
     const finalPackages = await ctx.db.query("packages").collect();
